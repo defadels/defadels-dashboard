@@ -22,7 +22,7 @@ const get = (url, headers = {}, method = 'GET') => new Promise((resolve, reject)
   http.request({ host: '127.0.0.1', port, path: url, method, headers }, (res) => {
     let body = '';
     res.on('data', (d) => (body += d));
-    res.on('end', () => resolve({ status: res.statusCode, body }));
+    res.on('end', () => resolve({ status: res.statusCode, body, headers: res.headers }));
   }).on('error', reject).end();
 });
 
@@ -60,6 +60,12 @@ test('Host atau Origin asing ditolak', async () => {
 
 test('rute baca menolak POST', async () => {
   assert.equal((await get('/api/content', {}, 'POST')).status, 405);
+});
+
+test('tidak bisa dibingkai, dan API menolak permintaan dari situs lain', async () => {
+  assert.match((await get('/')).headers['content-security-policy'] ?? '', /frame-ancestors 'none'/);
+  for (const site of ['cross-site', 'same-site']) assert.equal((await get('/api/team', { 'sec-fetch-site': site })).status, 403);
+  for (const site of ['same-origin', 'none']) assert.equal((await get('/api/content', { 'sec-fetch-site': site })).status, 200);
 });
 
 test('URL rusak tidak mematikan server', async () => {

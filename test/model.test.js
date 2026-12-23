@@ -2,11 +2,15 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { setModel, modelCatalog, Conflict, MODELS } from '../lib/hermes.js';
 
-let cfg, calls, gagal;
+let cfg, calls, gagal, fallback;
 // Meniru perilaku Hermes: ganti provider menghapus base_url dan api_mode
 const run = async (args) => {
   calls.push(args);
-  if (args.includes('get')) return JSON.stringify(cfg);
+  if (args.includes('get')) {
+    if (args.includes('model')) return JSON.stringify(cfg);
+    if (args.includes('fallback_providers')) return JSON.stringify(fallback);
+    throw Object.assign(new Error('rc=1'), { stderr: 'Config key not set: fallback_model' });
+  }
   if (args.includes('set')) {
     const [key, value] = args.slice(-2);
     const k = key.replace('model.', '');
@@ -22,7 +26,19 @@ const run = async (args) => {
   throw new Error('tak dikenal');
 };
 const awal = { default: 'claude-a', provider: 'anthropic', base_url: 'https://api.anthropic.com', api_mode: 'anthropic_messages' };
-beforeEach(() => { cfg = { ...awal }; calls = []; gagal = null; });
+beforeEach(() => { cfg = { ...awal }; calls = []; gagal = null; fallback = []; });
+
+test('profile dengan model cadangan ditolak: verifikasi bisa lolos palsu', async () => {
+  fallback = [{ provider: 'openai-codex', model: 'x' }];
+  await assert.rejects(setModel('penjadwal', 'anthropic', 'claude-salah', run), (e) => e instanceof Conflict && /cadangan/.test(e.message));
+  assert.ok(!calls.some((c) => c.includes('set')));
+});
+
+test('pengaturan cadangan tidak terbaca: jangan menulis apa pun', async () => {
+  const rusak = async (args) => { if (args.includes('fallback_providers')) throw new Error('rusak'); return run(args); };
+  await assert.rejects(setModel('penjadwal', 'anthropic', 'claude-b', rusak));
+  assert.ok(!calls.some((c) => c.includes('set')));
+});
 
 test('ganti model lalu verifikasi ke provider', async () => {
   await setModel('penjadwal', 'openai-codex', 'gpt-x', run);

@@ -1,6 +1,6 @@
 # Desain: dashboard tim agent konten defadels
 
-Status: disetujui; tahap 1-4 selesai. Latar: `/Users/defadels/Project/defadels/dashboard-agent/HANDOFF.md`.
+Status: disetujui; semua tahap selesai. Latar: `/Users/defadels/Project/defadels/dashboard-agent/HANDOFF.md`.
 
 ## 1. Tujuan
 Satu layar untuk tahu tiap konten sampai tahap mana, apa yang menunggu pemilik, dan menggerakkan tim tanpa terminal.
@@ -64,7 +64,7 @@ Satu kartu per divisi: peran, provider, model, gateway, jumlah tugas, tombol **G
 | POST | `/api/team/:profile/model` | ganti provider + model |
 
 ## 7. Keamanan
-Bind `127.0.0.1`; tolak `Host`/`Origin` asing; aksi tulis hanya JSON POST dan minta konfirmasi; tanpa shell; profile dari daftar tetap; path tidak boleh keluar dari `Konten/`; `auth.json` dan `.env` tidak dibaca.
+Bind `127.0.0.1`; tolak `Host`/`Origin` asing; aksi tulis hanya JSON POST dan minta konfirmasi; tanpa shell; profile dari daftar tetap; path tidak boleh keluar dari `Konten/`; `auth.json` dan `.env` tidak dibaca. Halaman tidak bisa dibingkai; API menolak `Sec-Fetch-Site` selain `same-origin`/`none`. Ganti model ditolak bila profile punya model cadangan.
 
 ## 8. Risiko
 - **Ganti model** lewat `hermes config set` (provider lalu model; Hermes menghapus `base_url`/`api_mode` milik provider lama dan menentukannya sendiri). Model dicoba sekali; gagal berarti konfigurasi lama dipulihkan.

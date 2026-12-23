@@ -26,5 +26,5 @@ Aturan: kerjakan berurutan, tiap tahap diuji dan di-commit sebelum lanjut.
 - Selesai bila: ganti lalu kembalikan satu profile, dan profile itu masih bisa menjawab
 
 ## Penutup
-- [ ] README: cara menjalankan
-- [ ] Review kode dan cek keamanan
+- [x] README: cara menjalankan
+- [x] Review kode dan cek keamanan

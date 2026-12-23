@@ -13,6 +13,7 @@ class BadInput extends Error {}
 
 async function readJson(req) {
   let raw = '';
+  req.setEncoding('utf8'); // karakter multibyte bisa terpotong antar chunk
   for await (const chunk of req) {
     raw += chunk;
     if (raw.length > MAKS_BODY) throw new BadInput('isian terlalu panjang');
@@ -57,6 +58,7 @@ export function createServer({ root, run, catalog = modelCatalog() }) {
         'content-type': `${type}; charset=utf-8`,
         'cache-control': 'no-store',
         'x-content-type-options': 'nosniff',
+        'content-security-policy': "frame-ancestors 'none'",
       });
       res.end(body);
     };
@@ -67,6 +69,9 @@ export function createServer({ root, run, catalog = modelCatalog() }) {
       const { host, origin } = req.headers;
       if (!hosts.includes(host) || (origin && !hosts.some((h) => origin === `http://${h}`))) return send(403, 'ditolak');
       const url = new URL(`http://${host}${req.url}`);
+      // GET lintas situs tidak membawa Origin, tapi tetap akan menjalankan proses hermes
+      const site = req.headers['sec-fetch-site'];
+      if (url.pathname.startsWith('/api/') && site && !['same-origin', 'none'].includes(site)) return send(403, 'ditolak');
       const json = (data) => send(200, JSON.stringify(data), 'application/json');
 
       const ganti = /^\/api\/team\/(\w+)\/model$/.exec(url.pathname);

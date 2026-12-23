@@ -20,6 +20,7 @@ const run = async (args) => {
   }
   if (cmd === 'show') return JSON.stringify({ task: { id: args[2], title: 'x' }, latest_summary: 'ringkas', events: [] });
   if (cmd === 'log') throw new Error('no log');
+  if (cmd === 'runs') return JSON.stringify([{ id: 6, outcome: 'blocked' }]);
   if (cmd === 'archive') { tasks = tasks.filter((t) => t.id !== args[2]); return ''; }
   throw new Error('tak dikenal ' + args.join(' '));
 };
@@ -93,7 +94,21 @@ test('daftar dan detail kartu; log kosong bila belum ada', async () => {
   const d = JSON.parse((await request('GET', '/api/tasks/t_abc1')).body);
   assert.equal(d.summary, 'ringkas');
   assert.equal(d.log, '');
+  assert.equal(d.runs[0].outcome, 'blocked');
   assert.equal((await request('GET', '/api/tasks/--help')).status, 404);
+});
+
+test('karakter multibyte yang terpotong antar chunk tetap utuh', async () => {
+  const data = Buffer.from(JSON.stringify({ ...card, title: 'a', body: 'x — y' }));
+  const cut = data.indexOf(Buffer.from('—')) + 1;
+  const status = await new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, path: '/api/tasks', method: 'POST', headers: { origin: `http://127.0.0.1:${port}`, 'content-type': 'application/json' } }, (res) => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
+    req.on('error', reject);
+    req.write(data.subarray(0, cut));
+    setTimeout(() => req.end(data.subarray(cut)), 50);
+  });
+  assert.equal(status, 200);
+  assert.ok(creates()[0].includes('--body=x — y'));
 });
 
 test('jalankan produser: kartu produser terblokir diarsipkan lalu diganti, bukan dibuka blokirnya', async () => {

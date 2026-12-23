@@ -322,10 +322,12 @@ async function showCard(id) {
   const box = $('card');
   box.replaceChildren(el('p', 'Membaca kartu…', { class: 'muted' }));
   try {
-    const { task, summary, log } = await api(`/api/tasks/${id}`);
+    const { task, summary, runs, log } = await api(`/api/tasks/${id}`);
     box.replaceChildren(
       el('h2', `${task.title} (${task.status})`),
       el('pre', task.body || 'Tanpa instruksi.'),
+      el('strong', `Riwayat run (${runs.length})`),
+      el('pre', runs.map((r) => `#${r.id} ${r.outcome ?? r.status} · ${r.profile} · ${new Date(r.started_at * 1000).toLocaleString('id-ID')}${r.error ? `\n  ${r.error}` : ''}`).join('\n') || 'Belum pernah jalan.'),
       el('strong', 'Ringkasan'), el('pre', summary || task.last_failure_error || 'Belum ada.'),
       el('strong', 'Log (bagian akhir)'), el('pre', log || 'Belum ada log.'),
     );
