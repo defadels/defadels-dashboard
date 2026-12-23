@@ -33,6 +33,7 @@
   dt { color: var(--muted); } dd { margin: 0; }
   summary { cursor: pointer; margin-top: 16px; }
   form { display: grid; gap: 8px; max-width: 520px; margin-top: 8px; justify-items: start; }
+  label[hidden] { display: none; }
   label { display: grid; gap: 2px; width: 100%; }
   input, select, textarea { font: inherit; width: 100%; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: inherit; }
   #columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); gap: 12px; overflow-x: auto; margin-top: 16px; align-items: start; }
@@ -213,23 +214,32 @@ async function load() {
   }
 }
 let models = {};
+const LAIN = '__lain';
 function modelForm(m) {
   const box = el('details');
   const form = el('form');
   const provider = el('select', null, { name: 'provider' });
   provider.append(...Object.keys(models).map((p) => el('option', p, { value: p })));
   provider.value = m.provider;
-  const list = el('datalist', null, { id: `models-${m.profile}` });
-  const model = el('input', null, { name: 'model', list: list.id, required: '', maxlength: '80', autocomplete: 'off', placeholder: m.model });
-  const suggest = () => list.replaceChildren(...(models[provider.value] ?? []).map((x) => el('option', null, { value: x })));
-  provider.onchange = () => { model.value = ''; suggest(); };
-  suggest();
-  const button = el('button', 'Simpan');
+  const select = el('select', null, { name: 'model', required: '' });
+  const custom = el('input', null, { name: 'custom', maxlength: '80', autocomplete: 'off', placeholder: 'nama model' });
   const wrap = (text, input) => { const l = el('label', text); l.append(input); return l; };
-  form.append(wrap('Provider', provider), wrap('Model', model), list, button);
+  const customRow = wrap('Nama model', custom);
+  const toggle = () => { customRow.hidden = select.value !== LAIN; custom.required = !customRow.hidden; };
+  const fill = () => {
+    const list = [...new Set([...(provider.value === m.provider ? [m.model] : []), ...(models[provider.value] ?? [])])];
+    select.replaceChildren(el('option', 'Pilih model…', { value: '' }), ...list.map((x) => el('option', x, { value: x })), el('option', 'Ketik sendiri…', { value: LAIN }));
+    select.value = provider.value === m.provider ? m.model : '';
+    toggle();
+  };
+  provider.onchange = fill;
+  select.onchange = toggle;
+  fill();
+  const button = el('button', 'Simpan');
+  form.append(wrap('Provider', provider), wrap('Model', select), customRow, button);
   form.onsubmit = async (event) => {
     event.preventDefault();
-    const data = { provider: provider.value, model: model.value.trim() };
+    const data = { provider: provider.value, model: (select.value === LAIN ? custom.value : select.value).trim() };
     if (!confirm(`Ganti ${m.profile} ke ${data.provider} / ${data.model}? Model dicoba sekali (memakai sedikit kuota); kalau gagal, yang lama dipulihkan.`)) return;
     button.disabled = true;
     $('error').textContent = '';
@@ -270,8 +280,9 @@ function memberCard(m) {
 async function loadTeam() {
   $('team').replaceChildren(el('p', 'Membaca profile Hermes…', { class: 'muted' }));
   try {
-    let team;
-    [models, team] = await Promise.all([api('/api/models'), api('/api/team')]);
+    const [catalog, team] = await Promise.all([api('/api/models'), api('/api/team')]);
+    models = catalog.models;
+    if (catalog.cadangan) $('error').textContent = 'Katalog model Hermes tidak terbaca; daftar pilihan hanya cadangan.';
     $('team').replaceChildren(...team.map(memberCard));
     stamp();
   } catch (e) {

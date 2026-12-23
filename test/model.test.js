@@ -1,6 +1,6 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { setModel, Conflict } from '../lib/hermes.js';
+import { setModel, modelCatalog, Conflict, MODELS } from '../lib/hermes.js';
 
 let cfg, calls, gagal;
 // Meniru perilaku Hermes: ganti provider menghapus base_url dan api_mode
@@ -47,4 +47,20 @@ test('pemulihan gagal dilaporkan terang-terangan beserta nilai lama', async () =
     return run(args);
   };
   await assert.rejects(setModel('penjadwal', 'anthropic', 'claude-salah', rusak), /GAGAL dipulihkan.*claude-a/s);
+});
+
+test('katalog diambil dari Hermes lalu di-cache', async () => {
+  let n = 0;
+  const catalog = modelCatalog(async () => { n++; return JSON.stringify({ anthropic: ['a1', 'a2'], 'openai-codex': ['c1'] }); });
+  assert.deepEqual(await catalog(), { models: { anthropic: ['a1', 'a2'], 'openai-codex': ['c1'] }, cadangan: false });
+  await catalog();
+  assert.equal(n, 1);
+});
+
+test('katalog tidak terbaca atau kosong: daftar cadangan, ditandai, dicoba lagi', async () => {
+  let n = 0;
+  const catalog = modelCatalog(async () => { if (++n === 1) throw new Error('x'); return '{"anthropic":[],"openai-codex":["c1"]}'; });
+  assert.deepEqual(await catalog(), { models: MODELS, cadangan: true });
+  assert.equal((await catalog()).cadangan, true);
+  assert.equal(n, 2);
 });

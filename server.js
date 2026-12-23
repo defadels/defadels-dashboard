@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
 import { contentDir, listContent, readContentFile } from './lib/content.js';
-import { Conflict, PROFILES, createTask, getTask, listTasks, listTeam, runProducer, MODELS, setModel } from './lib/hermes.js';
+import { Conflict, PROFILES, createTask, getTask, listTasks, listTeam, runProducer, MODELS, modelCatalog, setModel } from './lib/hermes.js';
 
 const PAGE = new URL('./public/index.html', import.meta.url);
 const MAKS_BODY = 20_000;
@@ -50,7 +50,7 @@ async function write(req, url, root, run) {
   return createTask({ title, body, profile: data.profile, dir: await folderOf(root, data.folder) }, run);
 }
 
-export function createServer({ root, run }) {
+export function createServer({ root, run, catalog = modelCatalog() }) {
   return http.createServer(async (req, res) => {
     const send = (status, body, type = 'text/plain') => {
       res.writeHead(status, {
@@ -84,7 +84,7 @@ export function createServer({ root, run }) {
       if (task) return json(await getTask(task[1], run));
       if (url.pathname === '/') return send(200, await readFile(PAGE), 'text/html');
       if (url.pathname === '/api/content') return send(200, JSON.stringify(await listContent(root)), 'application/json');
-      if (url.pathname === '/api/models') return json(MODELS);
+      if (url.pathname === '/api/models') return json(await catalog());
       if (url.pathname === '/api/team') return send(200, JSON.stringify(await listTeam(run)), 'application/json');
       if (url.pathname === '/api/file') {
         try {

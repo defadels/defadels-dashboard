@@ -60,7 +60,7 @@ Satu kartu per divisi: peran, provider, model, gateway, jumlah tugas, tombol **G
 | GET | `/api/team` | divisi, model, gateway, jumlah tugas (lewat CLI) |
 | POST | `/api/tasks` | buat kartu |
 | POST | `/api/run-producer` | kartu untuk `produser` pada satu folder |
-| GET | `/api/models` | provider dan saran nama model |
+| GET | `/api/models` | provider dan katalog model (sama dengan `hermes model`, lewat fungsi internal Hermes; cache 1 jam, ada daftar cadangan) |
 | POST | `/api/team/:profile/model` | ganti provider + model |
 
 ## 7. Keamanan
