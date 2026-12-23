@@ -11,7 +11,7 @@ before(async () => {
   root = await mkdtemp(path.join(tmpdir(), 'dash-'));
   await mkdir(path.join(root, '1 Januari 2027/a/assets'), { recursive: true });
   await writeFile(path.join(root, '1 Januari 2027/a/assets/script.md'), 'halo');
-  server = createServer({ root });
+  server = createServer({ root, run: async (a) => (a[0] === 'kanban' ? '[]' : 'Model: m (p)\nGateway: running\n') });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   port = server.address().port;
 });
@@ -36,6 +36,12 @@ test('isi file, dan 404 untuk path keluar', async () => {
   const q = (p) => '/api/file?path=' + encodeURIComponent(p);
   assert.equal((await get(q('1 Januari 2027/a/assets/script.md'))).body, 'halo');
   assert.equal((await get(q('../../etc/hosts'))).status, 404);
+});
+
+test('tim', async () => {
+  const r = await get('/api/team');
+  assert.equal(r.status, 200);
+  assert.equal(JSON.parse(r.body)[0].model, 'm');
 });
 
 test('halaman utama', async () => {

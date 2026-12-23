@@ -25,21 +25,34 @@
   .ok { color: var(--ok); } .bad { color: var(--bad); } .wait { color: var(--wait); }
   pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
   ul { padding-left: 20px; margin: 4px 0; }
+  button[aria-pressed="true"] { border-color: currentColor; font-weight: 600; }
+  #team:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 16px; }
+  article { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow-wrap: anywhere; }
+  article h2 { margin: 0; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 10px 0 0; }
+  dt { color: var(--muted); } dd { margin: 0; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Pipeline konten</h1>
+  <h1>Tim konten defadels</h1>
+  <nav aria-label="Tampilan">
+    <button type="button" data-tab="pipeline" aria-pressed="true">Pipeline</button>
+    <button type="button" data-tab="team" aria-pressed="false">Tim</button>
+  </nav>
   <small id="updated"></small>
   <button id="reload" type="button">Muat ulang</button>
 </header>
 <p id="error" class="bad" role="alert"></p>
+<main id="pipeline">
 <section id="waiting"></section>
 <div class="scroll"><table>
   <thead><tr><th>Konten</th><th>Brief</th><th>Naskah</th><th>Fakta</th><th>Rekaman</th><th>Produksi</th></tr></thead>
   <tbody id="rows"></tbody>
 </table></div>
 <section id="detail" aria-live="polite"></section>
+</main>
+<main id="team" hidden></main>
 <script>
 const $ = (id) => document.getElementById(id);
 // Semua teks dari file dipasang sebagai teks, bukan HTML
@@ -121,20 +134,62 @@ function renderDetail() {
   box.append(view);
 }
 
+const stamp = () => { $('updated').textContent = 'diperbarui ' + new Date().toLocaleTimeString('id-ID'); };
+
 async function load() {
   try {
     const res = await fetch('/api/content');
     if (!res.ok) throw new Error(await res.text());
     items = await res.json();
-    $('error').textContent = '';
-    $('updated').textContent = 'diperbarui ' + new Date().toLocaleTimeString('id-ID');
+    stamp();
     render();
   } catch (e) {
     $('error').textContent = 'Gagal memuat konten: ' + e.message;
   }
 }
-$('reload').onclick = load;
-load();
+function memberCard(m) {
+  const card = el('article');
+  card.append(el('h2', m.profile), el('small', m.role));
+  if (m.error) card.append(el('p', m.error, { class: 'bad' }));
+  const dl = el('dl');
+  const row = (label, value, cls) => dl.append(el('dt', label), el('dd', value, cls ? { class: cls } : {}));
+  if (!m.error) {
+    row('Model', m.model);
+    row('Provider', m.provider);
+    const up = m.gateway === 'running';
+    row('Gateway', up ? m.gateway : `${m.gateway} (kartu tidak akan jalan)`, up ? 'ok' : 'bad');
+  }
+  const tasks = m.tasks && Object.entries(m.tasks).map(([status, n]) => `${n} ${status}`).join(', ');
+  row('Tugas', m.tasks ? tasks || 'tidak ada' : 'tidak terbaca');
+  card.append(dl);
+  return card;
+}
+
+async function loadTeam() {
+  $('team').replaceChildren(el('p', 'Membaca profile Hermes…', { class: 'muted' }));
+  try {
+    const res = await fetch('/api/team');
+    if (!res.ok) throw new Error(await res.text());
+    $('team').replaceChildren(...(await res.json()).map(memberCard));
+    stamp();
+  } catch (e) {
+    $('team').replaceChildren();
+    $('error').textContent = 'Gagal memuat tim: ' + e.message;
+  }
+}
+
+let tab = 'pipeline';
+const refresh = () => { $('error').textContent = ''; return tab === 'team' ? loadTeam() : load(); };
+for (const b of document.querySelectorAll('[data-tab]')) {
+  b.onclick = () => {
+    tab = b.dataset.tab;
+    for (const x of document.querySelectorAll('[data-tab]')) x.setAttribute('aria-pressed', x === b);
+    for (const id of ['pipeline', 'team']) $(id).hidden = id !== tab;
+    refresh();
+  };
+}
+$('reload').onclick = refresh;
+refresh();
 </script>
 </body>
 </html>

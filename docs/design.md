@@ -1,6 +1,6 @@
 # Desain: dashboard tim agent konten defadels
 
-Status: disetujui; tahap 1 selesai. Latar: `/Users/defadels/Project/defadels/dashboard-agent/HANDOFF.md`.
+Status: disetujui; tahap 1-2 selesai. Latar: `/Users/defadels/Project/defadels/dashboard-agent/HANDOFF.md`.
 
 ## 1. Tujuan
 Satu layar untuk tahu tiap konten sampai tahap mana, apa yang menunggu pemilik, dan menggerakkan tim tanpa terminal.
@@ -57,7 +57,7 @@ Satu kartu per divisi: peran, provider, model, gateway, jumlah tugas, tombol **G
 | GET | `/api/content` | daftar konten + status |
 | GET | `/api/file?path=` | isi file teks di dalam `Konten/` |
 | GET | `/api/tasks`, `/api/tasks/:id` | kartu, detail, log |
-| GET | `/api/team` | divisi, model, gateway |
+| GET | `/api/team` | divisi, model, gateway, jumlah tugas (lewat CLI) |
 | POST | `/api/tasks` | buat kartu |
 | POST | `/api/run-producer` | kartu untuk `produser` pada satu folder |
 | POST | `/api/team/:profile/model` | ganti provider + model |

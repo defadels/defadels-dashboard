@@ -4,10 +4,11 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
 import { listContent, readContentFile } from './lib/content.js';
+import { listTeam } from './lib/hermes.js';
 
 const PAGE = new URL('./public/index.html', import.meta.url);
 
-export function createServer({ root }) {
+export function createServer({ root, run }) {
   return http.createServer(async (req, res) => {
     const send = (status, body, type = 'text/plain') => {
       res.writeHead(status, {
@@ -28,6 +29,7 @@ export function createServer({ root }) {
       const url = new URL(`http://${host}${req.url}`);
       if (url.pathname === '/') return send(200, await readFile(PAGE), 'text/html');
       if (url.pathname === '/api/content') return send(200, JSON.stringify(await listContent(root)), 'application/json');
+      if (url.pathname === '/api/team') return send(200, JSON.stringify(await listTeam(run)), 'application/json');
       if (url.pathname === '/api/file') {
         try {
           return send(200, await readContentFile(root, url.searchParams.get('path') ?? ''));

@@ -10,8 +10,8 @@ Aturan: kerjakan berurutan, tiap tahap diuji dan di-commit sebelum lanjut.
 - Selesai bila: dua konten Psychology of Money tampil sesuai isi foldernya
 
 ## Tahap 2: Tim (baca saja)
-- [ ] `/api/team` dari config dan profile.yaml
-- [ ] Tab Tim
+- [x] `/api/team` dari `hermes profile show` dan `kanban assignees`
+- [x] Tab Tim
 - Selesai bila: model sama dengan `hermes profile list`
 
 ## Tahap 3: Kanban dan jalankan produser
