@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard tim defadels</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#d9d9d4, #3a3a37); --muted: light-dark(#62625c, #a5a59d);
+          --bg: light-dark(#fafaf7, #191918); --card: light-dark(#fff, #222220);
+          --ok: light-dark(#17692f, #6fd18a); --bad: light-dark(#a3231b, #ff8a80); --wait: light-dark(#8a5300, #f0b44c); }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 960px; padding: 24px 16px; background: var(--bg); font: 15px/1.5 system-ui, sans-serif; }
+  header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 0 auto 0 0; }
+  h2 { font-size: 15px; margin: 24px 0 8px; }
+  button { font: inherit; padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: inherit; cursor: pointer; }
+  button.link { border: 0; background: none; padding: 0; text-align: left; text-decoration: underline; overflow-wrap: anywhere; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; white-space: normal; }
+  tr[aria-selected="true"] { outline: 2px solid currentColor; outline-offset: -2px; }
+  small, .muted { color: var(--muted); }
+  small { display: block; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); } .wait { color: var(--wait); }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+  ul { padding-left: 20px; margin: 4px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pipeline konten</h1>
+  <small id="updated"></small>
+  <button id="reload" type="button">Muat ulang</button>
+</header>
+<p id="error" class="bad" role="alert"></p>
+<section id="waiting"></section>
+<div class="scroll"><table>
+  <thead><tr><th>Konten</th><th>Brief</th><th>Naskah</th><th>Fakta</th><th>Rekaman</th><th>Produksi</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table></div>
+<section id="detail" aria-live="polite"></section>
+<script>
+const $ = (id) => document.getElementById(id);
+// Semua teks dari file dipasang sebagai teks, bukan HTML
+function el(tag, text, attrs = {}) {
+  const n = document.createElement(tag);
+  if (text != null) n.textContent = text;
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  return n;
+}
+let items = [], selected = null;
+
+function mark(done) {
+  return el('td', done ? '✓' : '–', { class: done ? 'ok' : 'muted', 'aria-label': done ? 'selesai' : 'belum' });
+}
+function factCell(v) {
+  const [text, cls] = { lolos: ['LOLOS', 'ok'], revisi: ['REVISI', 'bad'], unknown: ['?', 'wait'] }[v] ?? ['–', 'muted'];
+  return el('td', text, { class: cls });
+}
+function openButton(c, label) {
+  const b = el('button', label, { type: 'button', class: 'link' });
+  b.onclick = () => { selected = c.id; render(); $('detail').scrollIntoView({ block: 'nearest' }); };
+  return b;
+}
+
+function render() {
+  const waiting = items.filter((c) => c.waiting);
+  $('waiting').replaceChildren(el('h2', `Menunggu kamu (${waiting.length})`));
+  if (!waiting.length) $('waiting').append(el('p', 'Tidak ada.', { class: 'muted' }));
+  for (const c of waiting) {
+    const p = el('p');
+    p.append(openButton(c, c.title), el('span', ` : ${c.waiting}`, { class: 'wait' }));
+    $('waiting').append(p);
+  }
+
+  $('rows').replaceChildren(...items.map((c) => {
+    const tr = el('tr', null, { 'aria-selected': c.id === selected });
+    const name = el('td');
+    name.append(openButton(c, c.title), el('small', c.date));
+    const s = c.stages;
+    tr.append(name, mark(s.brief), mark(s.script), factCell(s.fact), mark(s.recording), mark(s.production));
+    return tr;
+  }));
+  if (!items.length) {
+    const tr = el('tr');
+    tr.append(el('td', 'Belum ada folder konten.', { colspan: 6 }));
+    $('rows').append(tr);
+  }
+  renderDetail();
+}
+
+function renderDetail() {
+  const box = $('detail');
+  const c = items.find((x) => x.id === selected);
+  box.replaceChildren();
+  if (!c) return;
+  box.append(el('h2', `${c.date} / ${c.title}`));
+  if (!c.stages.production) {
+    box.append(el('p', c.missing.length ? `Syarat produksi yang belum ada: ${c.missing.join(', ')}` : 'Semua syarat produksi terpenuhi.'));
+  }
+  const view = el('pre');
+  view.hidden = true;
+  for (const [folder, files] of Object.entries(c.files)) {
+    const ul = el('ul');
+    for (const f of files) {
+      const li = el('li');
+      if (/\.(md|txt|json)$/i.test(f)) {
+        const b = el('button', f, { type: 'button', class: 'link' });
+        b.onclick = async () => {
+          const res = await fetch('/api/file?path=' + encodeURIComponent(`${c.id}/${folder}/${f}`));
+          view.textContent = await res.text();
+          view.hidden = false;
+        };
+        li.append(b);
+      } else li.textContent = f;
+      ul.append(li);
+    }
+    box.append(el('strong', `${folder}/`), files.length ? ul : el('p', 'kosong', { class: 'muted' }));
+  }
+  box.append(view);
+}
+
+async function load() {
+  try {
+    const res = await fetch('/api/content');
+    if (!res.ok) throw new Error(await res.text());
+    items = await res.json();
+    $('error').textContent = '';
+    $('updated').textContent = 'diperbarui ' + new Date().toLocaleTimeString('id-ID');
+    render();
+  } catch (e) {
+    $('error').textContent = 'Gagal memuat konten: ' + e.message;
+  }
+}
+$('reload').onclick = load;
+load();
+</script>
+</body>
+</html>

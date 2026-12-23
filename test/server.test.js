@@ -1,0 +1,58 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import http from 'node:http';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { createServer } from '../server.js';
+
+let root, server, port;
+before(async () => {
+  root = await mkdtemp(path.join(tmpdir(), 'dash-'));
+  await mkdir(path.join(root, '1 Januari 2027/a/assets'), { recursive: true });
+  await writeFile(path.join(root, '1 Januari 2027/a/assets/script.md'), 'halo');
+  server = createServer({ root });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  port = server.address().port;
+});
+after(async () => { server.close(); await rm(root, { recursive: true, force: true }); });
+
+// http.request, bukan fetch: fetch tidak mengizinkan header Host diubah
+const get = (url, headers = {}, method = 'GET') => new Promise((resolve, reject) => {
+  http.request({ host: '127.0.0.1', port, path: url, method, headers }, (res) => {
+    let body = '';
+    res.on('data', (d) => (body += d));
+    res.on('end', () => resolve({ status: res.statusCode, body }));
+  }).on('error', reject).end();
+});
+
+test('daftar konten', async () => {
+  const r = await get('/api/content');
+  assert.equal(r.status, 200);
+  assert.equal(JSON.parse(r.body)[0].title, 'a');
+});
+
+test('isi file, dan 404 untuk path keluar', async () => {
+  const q = (p) => '/api/file?path=' + encodeURIComponent(p);
+  assert.equal((await get(q('1 Januari 2027/a/assets/script.md'))).body, 'halo');
+  assert.equal((await get(q('../../etc/hosts'))).status, 404);
+});
+
+test('halaman utama', async () => {
+  assert.match((await get('/')).body, /<title>/);
+});
+
+test('Host atau Origin asing ditolak', async () => {
+  assert.equal((await get('/api/content', { host: 'evil.example' })).status, 403);
+  assert.equal((await get('/api/content', { origin: 'https://evil.example' })).status, 403);
+  assert.equal((await get('/api/content', { origin: `http://localhost:${port}`, host: `localhost:${port}` })).status, 200);
+});
+
+test('tahap 1 hanya baca', async () => {
+  assert.equal((await get('/api/content', {}, 'POST')).status, 405);
+});
+
+test('URL rusak tidak mematikan server', async () => {
+  assert.equal((await get('//')).status, 404);
+  assert.equal((await get('/api/content')).status, 200);
+});

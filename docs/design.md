@@ -1,45 +1,74 @@
 # Desain: dashboard tim agent konten defadels
 
-Status: DRAF, menunggu persetujuan. Latar: `/Users/defadels/Project/defadels/dashboard-agent/HANDOFF.md`.
+Status: disetujui; tahap 1 selesai. Latar: `/Users/defadels/Project/defadels/dashboard-agent/HANDOFF.md`.
 
-## Keputusan pemilik
-- Pantau + kontrol penuh: buat kartu, jalankan produser, ganti model.
-- Server kecil + satu halaman HTML.
-- Hanya localhost.
-- Tampilan utama: pipeline per konten.
+## 1. Tujuan
+Satu layar untuk tahu tiap konten sampai tahap mana, apa yang menunggu pemilik, dan menggerakkan tim tanpa terminal.
 
-## Usulan teknis (belum disetujui)
-- Node 22, modul bawaan saja, tanpa dependency dan tanpa build.
-  Alternatif: Python stdlib (versi sistem 3.9, sudah tua); Laravel/Next.js ditolak pemilik.
-- Tanpa database. Data dibaca langsung dari folder `Konten/` dan CLI `hermes`.
-- `server.js` (API + file statis), `public/index.html`.
+## 2. Keputusan pemilik
+Pantau + kontrol penuh; server kecil + satu halaman HTML; hanya localhost; tampilan utama pipeline per konten.
 
-## Tampilan
-1. **Pipeline** (utama): satu baris per folder konten.
-   `Brief -> Naskah -> Cek fakta -> Rekaman -> Produksi`
-   Status tiap tahap dari file: `assets/brief.md`, `assets/script.md`,
-   `assets/factcheck.md` (verdict baris 2), `assets/*.m4a`, `results/*.mp4`.
-   Klik baris: isi file, gerbang yang belum terpenuhi, tombol "Jalankan produser".
-2. **Kanban**: kartu per status, buat kartu, lihat log/riwayat run.
-3. **Tim**: divisi, model aktif, gateway, ganti model.
+## 3. Teknis (usulan)
+Node 22 modul bawaan, tanpa dependency, tanpa build, tanpa database.
 
-Konten lama tanpa `brief.md`/`script.md` tampil apa adanya (tahap kosong), tidak dianggap error.
+    server.js          HTTP, validasi, routing
+    lib/content.js     baca folder Konten/ -> status tahap
+    lib/hermes.js      panggil CLI hermes (tanpa shell)
+    public/index.html  satu halaman, tiga tab
+    test/              node:test
 
-## Kontrol
-- Jalankan produser: membuat kartu Kanban untuk `produser` berisi path folder konten.
-- Ganti model: lewat `hermes -p <profile> config set`, tidak mengedit YAML.
-- Semua aksi tulis minta konfirmasi di layar.
-- Gerbang produksi tetap ditegakkan produser; dashboard hanya menampilkannya.
+## 4. Layar
 
-## Keamanan
-- Bind `127.0.0.1`; tolak request dengan `Host`/`Origin` asing (mencegah situs lain memicu aksi).
-- Perintah dijalankan tanpa shell; nama profile dan path divalidasi (tidak keluar dari `Konten/`).
-- `auth.json` dan `.env` tidak pernah dibaca.
+### Pipeline (utama)
+    [Pipeline] [Kanban] [Tim]                              muat ulang
 
-## Urutan kerja
-1. Pipeline + Tim (baca saja).
-2. Kanban + buat kartu + jalankan produser.
-3. Ganti model.
+    Menunggu kamu
+      <judul konten> : <apa yang kurang>
 
-## Di luar lingkup
-Akses jarak jauh, login/multi-user, AI Gateway, upload rekaman, jadwal cron, grup chat.
+    Konten                  Brief  Naskah  Fakta  Rekaman  Produksi
+    30 Jan / money 1          -      -       -       ✓        ✓
+    30 Jan / money 2          -      -       -       ✓        ·
+
+Klik baris membuka panel: daftar file per tahap (isi .md bisa dibaca), syarat produksi yang belum terpenuhi, tombol **Jalankan produser**.
+
+### Kanban
+Kolom per status, tombol **Buat kartu** (judul, divisi, folder konten, instruksi), klik kartu untuk riwayat run dan log.
+
+### Tim
+Satu kartu per divisi: peran, provider, model, gateway, jumlah tugas, tombol **Ganti model**.
+
+## 5. Aturan status
+| Tahap | Selesai bila |
+|---|---|
+| Brief | ada `assets/brief.md` |
+| Naskah | ada `assets/script.md` |
+| Fakta | `assets/factcheck.md` baris 2 LOLOS; REVISI tampil merah |
+| Rekaman | ada `assets/*.m4a` |
+| Produksi | ada `results/*.mp4` |
+
+- Konten = `Konten/<tanggal>/<judul>/` yang punya `assets/`. File lepas diabaikan.
+- Konten lama tanpa brief/naskah: tahap tampil `-`, bukan error.
+- "Menunggu kamu": Fakta LOLOS tapi rekaman/aset belum lengkap, Fakta masih REVISI, atau kartu berstatus blocked.
+- Syarat produksi: LOLOS, `.m4a`, cover buku, logo, minimal satu mp4 di `references/`.
+
+## 6. API
+| Method | Path | Isi |
+|---|---|---|
+| GET | `/api/content` | daftar konten + status |
+| GET | `/api/file?path=` | isi file teks di dalam `Konten/` |
+| GET | `/api/tasks`, `/api/tasks/:id` | kartu, detail, log |
+| GET | `/api/team` | divisi, model, gateway |
+| POST | `/api/tasks` | buat kartu |
+| POST | `/api/run-producer` | kartu untuk `produser` pada satu folder |
+| POST | `/api/team/:profile/model` | ganti provider + model |
+
+## 7. Keamanan
+Bind `127.0.0.1`; tolak `Host`/`Origin` asing; aksi tulis hanya JSON POST dan minta konfirmasi; tanpa shell; profile dari daftar tetap; path tidak boleh keluar dari `Konten/`; `auth.json` dan `.env` tidak dibaca.
+
+## 8. Risiko
+- **Ganti provider** bukan sekadar ganti nama model: config juga menyimpan `base_url` dan `api_mode`. `hermes -p <p> model` interaktif, jadi cara non-interaktif harus diuji dulu di profile percobaan.
+- Kartu hanya jalan bila gateway hidup; dashboard menampilkan peringatan bila mati.
+- Klik ganda "Jalankan produser" bisa membuat kartu ganda; dicegah dengan `--idempotency-key`.
+
+## 9. Di luar lingkup
+Akses jarak jauh, login, AI Gateway, upload rekaman, cron, grup chat, kalender (`kalender.md` belum ada).
