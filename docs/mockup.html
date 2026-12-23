@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contoh tampilan dashboard defadels</title>
+<style>
+*{box-sizing:border-box}
+:root{--o:#F26A1F;--od:#A8440A;--n:#1B2232;--m:#5A6274;--p:#FFEDE2;--l:#EEE7E1;--w:#fff;--ok:#17692f}
+body{margin:0;font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--n);background:#fff}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;text-align:left}
+:focus-visible{outline:3px solid var(--o);outline-offset:2px}::selection{background:#FFD5BC;color:#1B2232}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,4vw,40px);line-height:1.1;letter-spacing:-.03em;text-wrap:balance}h1 b{color:var(--o)}
+.pick{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 16px;background:#000;color:#fff;font-size:13px}
+.pick button{padding:5px 12px;border-radius:99px;border:1px solid #666}.pick button[aria-pressed=true]{background:#fff;color:#000}
+.pick span{margin-left:auto;color:#bbb}
+.app{min-height:calc(100vh - 50px);padding:24px clamp(16px,4vw,48px)}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:28px}
+.logo{display:flex;gap:8px;align-items:center;font-weight:800;margin-right:auto}
+.logo i{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--o);color:#fff}
+.nav{display:flex;gap:4px}.nav button{padding:6px 14px;border-radius:99px}.nav .on{background:var(--n);color:#fff}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0 16px}
+.chip{padding:6px 14px;border-radius:99px;border:1px solid var(--l);background:var(--w);color:var(--n)}.chip[aria-pressed=true]{background:var(--o);border-color:var(--o);color:var(--n);font-weight:700}
+input{padding:6px 14px;border-radius:99px;border:1px solid var(--l);background:var(--w);color:var(--n);margin-left:auto;min-width:200px}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.step{font-size:12px;text-align:center;padding:8px 2px;border-radius:8px;background:#F1F2F5;color:var(--m)}
+.step.done{background:var(--o);color:var(--n);font-weight:700}.step.next{background:var(--p);color:var(--od);border:2px dashed var(--o);font-weight:700}
+.item{display:block;width:100%;transition:transform .2s cubic-bezier(.16,1,.3,1),box-shadow .2s}
+.item:hover{transform:translateY(-3px);box-shadow:0 14px 30px -12px rgb(27 34 50/.3)}
+.empty{padding:24px 0;opacity:.8}
+
+/* A: Brand */
+.A{background:linear-gradient(200deg,#FFD5BC,#FFEDE2 18%,#fff 45%)}
+.A .list{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.A .item{padding:20px;border-radius:20px;background:#fff;box-shadow:0 8px 24px -14px rgb(27 34 50/.3)}
+.A h3{font-size:19px;margin-bottom:2px}.A .sub{color:var(--m);font-size:13px;margin-bottom:14px}
+
+/* B: Studio gelap */
+.B{background:#141A27;color:#EEF0F5;--m:#A9B0C0;--l:#343D52}
+.B .nav .on{background:var(--o);color:var(--n)}
+.B .chip,.B input{background:#1F2738;color:#EEF0F5}.B .chip[aria-pressed=true]{background:var(--o);color:var(--n)}
+.B .list{display:grid;grid-template-columns:repeat(5,minmax(170px,1fr));gap:10px;overflow-x:auto;padding-bottom:8px}
+.B .col{background:#1B2232;border-radius:14px;padding:12px;min-height:340px}.B .col h3{font-size:13px;margin-bottom:12px;color:var(--m)}
+.B .item{background:#2A3347;border-radius:10px;padding:12px;margin-bottom:8px}
+.B .col .item small{display:block;color:var(--m)}
+
+/* C: Meja kerja */
+.C{padding:0;display:grid;grid-template-columns:220px 1fr}
+.C .top{flex-direction:column;align-items:stretch;background:var(--n);color:#fff;margin:0;padding:24px 16px}
+.C .logo{margin:0 0 20px}.C .nav{flex-direction:column}.C .nav button{border-radius:8px}.C .nav .on{background:var(--o);color:var(--n)}
+.C main{padding:28px clamp(16px,3vw,36px);min-width:0}
+.C .item{display:grid;grid-template-columns:minmax(150px,1fr) 2fr;gap:16px;align-items:center;padding:14px 12px;border-bottom:1px solid var(--l);background:#fff}
+.C .item:hover{background:#FFF6F1;box-shadow:none;transform:none}
+
+aside{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);padding:24px;background:#fff;color:#1B2232;--m:#5A6274;overflow:auto;box-shadow:-20px 0 50px -20px rgb(0 0 0/.4);transform:translateX(110%);visibility:hidden;transition:transform .35s cubic-bezier(.16,1,.3,1),visibility .35s}
+aside.open{transform:none;visibility:visible}
+aside h2{margin:12px 0 4px}aside li{margin:4px 0}
+.go{margin-top:16px;padding:10px 20px;border-radius:99px;background:var(--o);color:var(--n);font-weight:800}
+.close{padding:4px 12px;border:1px solid #ddd;border-radius:99px}
+#toast{position:fixed;left:16px;bottom:16px;padding:12px 18px;border-radius:12px;background:#000;color:#fff;transform:translateY(200%);transition:transform .3s cubic-bezier(.16,1,.3,1)}
+#toast.open{transform:none}
+@media(max-width:700px){.C{grid-template-columns:1fr}.C .item{grid-template-columns:1fr}input{margin:0;width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="pick">Pilih gaya:
+<button data-v="A" aria-pressed="true">A · Warna brand</button>
+<button data-v="B" aria-pressed="false">B · Studio gelap</button>
+<button data-v="C" aria-pressed="false">C · Meja kerja</button>
+<span>Contoh tampilan, tidak terhubung ke Hermes</span></div>
+<div class="app" id="app">
+<header class="top"><div class="logo"><i>&lt;&gt;</i>defadels</div>
+<nav class="nav"><button class="on">Pipeline</button><button>Kanban</button><button>Tim</button></nav></header>
+<main><h1 id="head"></h1>
+<div class="tools">
+<button class="chip" data-f="all" aria-pressed="true">Semua (2)</button>
+<button class="chip" data-f="open" aria-pressed="false">Sedang jalan (1)</button>
+<button class="chip" data-f="done" aria-pressed="false">Selesai (1)</button>
+<input id="q" type="search" placeholder="Cari konten" aria-label="Cari konten"></div>
+<div class="list" id="list"></div></main></div>
+<aside id="panel" aria-label="Detail konten"></aside><div id="toast" role="status"></div>
+<script>
+const NAMA=['Brief','Naskah','Fakta','Rekaman','Produksi'];
+const DATA=[{t:'Psychology of Money 1',d:'30 Januari 2026',s:[0,0,0,1,1]},{t:'Psychology of Money 2',d:'30 Januari 2026',s:[0,0,0,1,0]}];
+const $=id=>document.getElementById(id);
+let v='A',f='all',last;
+const next=c=>c.s[4]?-1:c.s.indexOf(0);
+const stage=c=>c.s[4]?'Selesai diproduksi':'Berikutnya: '+NAMA[next(c)].toLowerCase();
+const steps=c=>'<span class="steps">'+NAMA.map((n,i)=>`<span class="step ${c.s[i]?'done':i===next(c)?'next':''}" title="${n}: ${c.s[i]?'ada':'belum ada'}">${n}</span>`).join('')+'</span>';
+function render(){
+  const q=$('q').value.toLowerCase();
+  const items=DATA.map((c,i)=>({...c,i})).filter(c=>(f==='all'||(f==='done')===!!c.s[4])&&c.t.toLowerCase().includes(q));
+  const open=DATA.filter(c=>!c.s[4]).length;
+  $('head').innerHTML=`<b>${open} konten</b> masih perlu dikerjakan`;
+  const card=c=>v==='B'
+    ?`<button class="item" data-i="${c.i}">${c.t}<small>${stage(c)}</small></button>`
+    :v==='A'?`<button class="item" data-i="${c.i}"><h3>${c.t}</h3><p class="sub">${c.d} · ${stage(c)}</p>${steps(c)}</button>`
+    :`<button class="item" data-i="${c.i}"><span><strong>${c.t}</strong><br><small>${stage(c)}</small></span>${steps(c)}</button>`;
+  $('list').innerHTML=v==='B'
+    ?[...NAMA,'Selesai'].filter((_,i)=>i!==4).map((n,k)=>{const idx=k===4?-1:k;const l=items.filter(c=>next(c)===idx);return `<section class="col"><h3>${k===4?'Selesai':'Menunggu '+n.toLowerCase()} (${l.length})</h3>${l.map(card).join('')}</section>`}).join('')
+    :items.map(card).join('')||'<p class="empty">Tidak ada konten yang cocok. Hapus pencarian atau pilih "Semua".</p>';
+}
+function close(){$('panel').classList.remove('open');last?.focus()}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.v){v=b.dataset.v;$('app').className='app '+v;document.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));close();render()}
+  if(b.dataset.f){f=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}
+  if(b.dataset.i){const c=DATA[b.dataset.i];last=b;$('panel').innerHTML=`<button class="close">Tutup (Esc)</button><h2>${c.t}</h2><p>${stage(c)}</p><ul>${NAMA.map((n,i)=>`<li>${n}: <strong>${c.s[i]?'ada':'belum ada'}</strong></li>`).join('')}</ul><button class="go">Jalankan produser</button>`;$('panel').classList.add('open');$('panel').querySelector('.close').focus()}
+  if(b.classList.contains('close'))close();
+  if(b.classList.contains('go')){$('toast').textContent='Ini contoh: tidak ada agent yang dijalankan.';$('toast').classList.add('open');setTimeout(()=>$('toast').classList.remove('open'),2500)}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+$('q').oninput=render;
+$('app').className='app A';render();
+</script></body></html>
