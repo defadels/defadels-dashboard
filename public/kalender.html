@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalender · defadels</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main>
+  <h1>Kalender konten</h1>
+  <p class="muted">Dari Konten/kalender.md, dikelola divisi Penjadwal.</p>
+  <div class="row tools">
+    <button id="prev" type="button">Sebelumnya</button>
+    <h2 id="month-name" aria-live="polite"></h2>
+    <button id="next" type="button">Berikutnya</button>
+  </div>
+  <div class="month" id="month"></div>
+  <h2>Semua jadwal</h2>
+  <div class="grid" id="entries"></div>
+  <div id="extra"></div>
+</main>
+<script src="/app.js"></script>
+<script>
+let shown = null; // bulan yang tampil: Date tanggal 1
+const pad = (n) => String(n).padStart(2, '0');
+const isoOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const linkTo = (e, text, attrs) => (e.contentId
+  ? el('a', text, { ...attrs, href: `/pipeline#${encodeURIComponent(e.contentId)}` })
+  : el('span', text, attrs));
+
+// Pertama kali: bulan jadwal terdekat yang akan datang, kalau tidak ada yang terakhir
+function startMonth(entries) {
+  const dated = entries.map((e) => e.iso).filter(Boolean).sort();
+  const today = isoOf(new Date());
+  const iso = dated.find((d) => d >= today) ?? dated.at(-1) ?? today;
+  return new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, 1);
+}
+
+function renderMonth() {
+  const { entries } = state.calendar;
+  $('month-name').textContent = shown.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+  const lead = (shown.getDay() + 6) % 7; // minggu dimulai Senin
+  const days = new Date(shown.getFullYear(), shown.getMonth() + 1, 0).getDate();
+  const cells = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((d) => el('div', d, { class: 'dow' }));
+  for (let i = 0; i < lead; i++) cells.push(el('div'));
+  for (let day = 1; day <= days; day++) {
+    const iso = `${shown.getFullYear()}-${pad(shown.getMonth() + 1)}-${pad(day)}`;
+    const cell = el('div', String(day), { class: iso === isoOf(new Date()) ? 'day today' : 'day' });
+    entries.forEach((e, i) => {
+      if (e.iso === iso) cell.append(linkTo(e, e.title, { class: 'event', title: e.status, 'data-key': `day-${i}` }));
+    });
+    cells.push(cell);
+  }
+  $('month').replaceChildren(...cells);
+}
+
+function renderList() {
+  const { entries, notes, unlisted, exists } = state.calendar;
+  $('entries').replaceChildren(...entries.map((e, i) => {
+    const card = el('article', null, { class: 'panel-card' });
+    const title = el('p');
+    title.append(linkTo(e, e.title || 'Tanpa judul', { 'data-key': `list-${i}` }));
+    card.append(title, el('small', `${e.date} · ${e.format}`), el('p', e.status, { class: e.status === 'tayang' ? 'ok' : 'wait' }), el('p', e.note, { class: 'muted' }));
+    return card;
+  }));
+  if (!entries.length) {
+    $('entries').append(el('p', exists ? 'Belum ada jadwal di kalender.md.' : 'Konten/kalender.md belum ada. Buat kartu untuk penjadwal di halaman Kanban.', { class: 'empty' }));
+  }
+  $('extra').replaceChildren(...notes.map((n) => el('p', n, { class: 'muted' })));
+  if (unlisted.length) $('extra').append(el('p', `Folder konten yang belum tercatat di kalender: ${unlisted.join(', ')}`, { class: 'wait' }));
+}
+
+const render = () => keepFocus(() => { renderMonth(); renderList(); });
+onData = (key) => {
+  if (key !== 'calendar') return;
+  shown ??= startMonth(state.calendar.entries);
+  render();
+};
+for (const [id, step] of [['prev', -1], ['next', 1]]) {
+  $(id).onclick = () => {
+    if (!shown) return;
+    shown = new Date(shown.getFullYear(), shown.getMonth() + step, 1);
+    renderMonth();
+  };
+}
+$('entries').replaceChildren(el('div', null, { class: 'skeleton', 'aria-hidden': 'true' }));
+connect();
+</script>
+</body>
+</html>

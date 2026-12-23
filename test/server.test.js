@@ -52,18 +52,18 @@ test('tiga halaman dan aset bersama', async () => {
   const home = await get('/');
   assert.equal(home.status, 302);
   assert.equal(home.headers.location, '/pipeline');
-  for (const p of ['/pipeline', '/kanban', '/tim']) assert.match((await get(p)).body, /<title>/, p);
+  for (const p of ['/pipeline', '/kanban', '/kalender', '/tim']) assert.match((await get(p)).body, /<title>/, p);
   assert.match((await get('/app.css')).headers['content-type'], /text\/css/);
   assert.match((await get('/app.js')).headers['content-type'], /javascript/);
   assert.equal((await get('/server.js')).status, 404);
 });
 
-test('aliran peristiwa mengirim konten, dan menolak situs lain', async () => {
+test('aliran peristiwa mengirim konten, dan menolak situs lain', { timeout: 5000 }, async () => {
   const chunk = await new Promise((resolve, reject) => {
     const req = http.get({ host: '127.0.0.1', port, path: '/api/events' }, (res) => {
       assert.match(res.headers['content-type'], /text\/event-stream/);
       let data = '';
-      res.on('data', (d) => { data += d; if (data.includes('event: content')) { req.destroy(); resolve(data); } });
+      res.on('data', (d) => { data += d; if (data.includes('event: content') && data.includes('event: calendar')) { req.destroy(); resolve(data); } });
     });
     req.on('error', reject);
   });

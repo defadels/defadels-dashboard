@@ -6,12 +6,14 @@ import os from 'node:os';
 import { contentDir, listContent, readContentFile } from './lib/content.js';
 import { Conflict, PROFILES, createTask, getTask, listTasks, listTeam, runProducer, MODELS, modelCatalog, setModel } from './lib/hermes.js';
 import { createWatcher } from './lib/watch.js';
+import { readCalendar } from './lib/calendar.js';
 
 // Daftar tetap: tidak ada path dari permintaan yang menyentuh disk
 const FILES = {
   '/pipeline': ['pipeline.html', 'text/html'],
   '/kanban': ['kanban.html', 'text/html'],
   '/tim': ['tim.html', 'text/html'],
+  '/kalender': ['kalender.html', 'text/html'],
   '/app.css': ['app.css', 'text/css'],
   '/app.js': ['app.js', 'text/javascript'],
 };
@@ -62,6 +64,7 @@ async function write(req, url, root, run) {
 export function createServer({ root, run, catalog = modelCatalog() }) {
   const watcher = createWatcher({
     content: () => listContent(root),
+    calendar: () => readCalendar(root),
     tasks: () => listTasks(run),
     team: async () => ({ members: await listTeam(run), catalog: await catalog() }),
   });

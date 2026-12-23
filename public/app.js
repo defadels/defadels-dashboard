@@ -16,6 +16,7 @@ document.body.insertAdjacentHTML('afterbegin', `
   <nav aria-label="Halaman">
     <a href="/pipeline">Pipeline <span class="badge" id="b-waiting" title="menunggu kamu" hidden></span></a>
     <a href="/kanban">Kanban <span class="badge" id="b-running" title="kartu berjalan" hidden></span></a>
+    <a href="/kalender">Kalender</a>
     <a href="/tim">Tim</a>
   </nav>
   <small id="conn" role="status">Menyambung…</small>
@@ -114,9 +115,9 @@ $('panel').onclose = () => {
 $('panel').onclick = (e) => { if (e.target === $('panel') && e.clientX < $('panel').getBoundingClientRect().left) $('panel').close(); };
 
 /* ---------- data langsung ---------- */
-const state = { content: null, tasks: null, team: null };
+const state = { content: null, tasks: null, calendar: null, team: null };
 let onData = () => {};
-const SUMBER = { content: 'konten', tasks: 'Kanban', team: 'tim' };
+const SUMBER = { content: 'konten', tasks: 'Kanban', calendar: 'kalender', team: 'tim' };
 const contentOf = (task) => state.content?.find((c) => task.workspace_path?.endsWith(`/${c.id}`));
 const tasksOf = (c) => (state.tasks ?? []).filter((t) => t.status !== 'done' && t.workspace_path?.endsWith(`/${c.id}`));
 

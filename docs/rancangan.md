@@ -54,7 +54,7 @@ Satu kartu per divisi: peran, provider, model, gateway, jumlah tugas, tombol **G
 ## 6. API
 | Method | Path | Isi |
 |---|---|---|
-| GET | `/api/events` | perubahan langsung (SSE); tiga halaman terpisah, lihat `halaman.md` |
+| GET | `/api/events` | perubahan langsung (SSE); halaman terpisah, lihat `halaman.md`. Halaman `/kalender` membaca `Konten/kalender.md` (hanya baca) lewat aliran ini |
 | GET | `/api/content` | daftar konten + status |
 | GET | `/api/file?path=` | isi file teks di dalam `Konten/` |
 | GET | `/api/tasks`, `/api/tasks/:id` | kartu, detail, log |
@@ -74,4 +74,4 @@ Bind `127.0.0.1`; tolak `Host`/`Origin` asing; aksi tulis hanya JSON POST dan mi
 - **Jangan unblock kartu yang asetnya belum lengkap.** Setelah blokir kedua, Hermes memindahkannya ke `triage`; `kanban.auto_decompose` menulis ulang dan menjalankannya lagi, berulang tanpa henti (terjadi saat uji). Karena itu dashboard tidak punya tombol unblock.
 
 ## 9. Di luar lingkup
-Akses jarak jauh, login, AI Gateway, upload rekaman, cron, grup chat, kalender (`kalender.md` belum ada).
+Akses jarak jauh, login, AI Gateway, upload rekaman, cron, grup chat, mengubah kalender dari dashboard.

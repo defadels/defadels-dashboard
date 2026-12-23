@@ -99,5 +99,12 @@
   #toast.error { background: #a3231b; color: #fff; }
   #toast button { background: none; border-color: currentColor; }
 
+  .month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 12px 0 8px; }
+  .dow { font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; }
+  .day { min-height: 84px; padding: 6px; border-radius: 12px; background: var(--card); font-size: 12px; overflow-wrap: anywhere; }
+  .day.today { outline: 2px solid var(--orange); }
+  .event { display: block; margin-top: 4px; padding: 3px 6px; border-radius: 8px; background: var(--orange); color: var(--on-orange); font-weight: 700; text-decoration: none; }
+  #month-name { min-width: 180px; margin: 0; text-align: center; }
+  @media (max-width: 560px) { .month { display: none; } }
   @media (max-width: 560px) { #q { width: 100%; margin: 0; } .step { font-size: 10px; } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

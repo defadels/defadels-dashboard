@@ -1,0 +1,49 @@
+import { test, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { readCalendar } from '../lib/calendar.js';
+
+let root;
+beforeEach(async () => { root = await mkdtemp(path.join(tmpdir(), 'kal-')); });
+afterEach(() => rm(root, { recursive: true, force: true }));
+
+const folder = (id) => mkdir(path.join(root, id, 'assets'), { recursive: true });
+const tulis = (text) => writeFile(path.join(root, 'kalender.md'), text);
+const TABEL = `# Kalender Konten defadels
+
+Status: dijadwalkan -> script -> tayang
+
+| Tanggal | Format | Tema / Judul | Status | Catatan |
+|---|---|---|---|---|
+| 30 Januari 2026 | Reels | psychology of money 1 | produksi | ada \\| garis |
+| minggu depan | Reels | tema baru | dijadwalkan |
+
+Catatan: folder lama belum dimasukkan.
+`;
+
+test('belum ada kalender.md bukan error; semua folder dianggap belum tercatat', async () => {
+  await folder('1 Januari 2027/a');
+  assert.deepEqual(await readCalendar(root), { exists: false, entries: [], notes: [], unlisted: ['1 Januari 2027/a'] });
+});
+
+test('baca baris tabel, tanggal, tautan folder, dan catatan', async () => {
+  await folder('30 Januari 2026/psychology of money 1');
+  await folder('30 Januari 2026/psychology of money 2');
+  await tulis(TABEL);
+  const k = await readCalendar(root);
+  assert.equal(k.exists, true);
+  assert.deepEqual(k.entries[0], {
+    date: '30 Januari 2026', iso: '2026-01-30', format: 'Reels', title: 'psychology of money 1',
+    status: 'produksi', note: 'ada | garis', contentId: '30 Januari 2026/psychology of money 1',
+  });
+  assert.deepEqual([k.entries[1].iso, k.entries[1].note, k.entries[1].contentId], [null, '', null]);
+  assert.deepEqual(k.notes, ['Catatan: folder lama belum dimasukkan.']);
+  assert.deepEqual(k.unlisted, ['30 Januari 2026/psychology of money 2']);
+});
+
+test('tanggal yang tidak ada di kalender dunia tidak diterima', async () => {
+  await tulis('| Tanggal | Format | Tema / Judul | Status |\n|---|---|---|---|\n| 31 Februari 2026 | R | x | script |\n');
+  assert.equal((await readCalendar(root)).entries[0].iso, null);
+});
