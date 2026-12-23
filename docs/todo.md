@@ -21,8 +21,8 @@ Aturan: kerjakan berurutan, tiap tahap diuji dan di-commit sebelum lanjut.
 - Selesai bila: kartu uji pada folder percobaan dikerjakan produser
 
 ## Tahap 4: Ganti model
-- [ ] Uji cara ganti provider/model di profile percobaan
-- [ ] `/api/team/:profile/model` + dialog
+- [x] Uji cara ganti provider/model di profile percobaan
+- [x] `/api/team/:profile/model` + dialog
 - Selesai bila: ganti lalu kembalikan satu profile, dan profile itu masih bisa menjawab
 
 ## Penutup

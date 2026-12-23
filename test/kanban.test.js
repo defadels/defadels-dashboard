@@ -107,3 +107,12 @@ test('kartu terblokir milik divisi lain tidak diarsipkan diam-diam', async () =>
   assert.equal((await post('/api/run-producer', { folder: ID })).status, 409);
   assert.ok(!calls.some((c) => c[1] === 'archive'));
 });
+
+test('ganti model: input tidak sah ditolak tanpa memanggil hermes', async () => {
+  const ok = { provider: 'anthropic', model: 'claude-a' };
+  assert.equal((await post('/api/team/default/model', ok)).status, 404);
+  for (const bad of [{ provider: 'openrouter' }, { model: '--help' }, { model: 'a b' }, { model: '' }]) {
+    assert.equal((await post('/api/team/penjadwal/model', { ...ok, ...bad })).status, 400, JSON.stringify(bad));
+  }
+  assert.equal(calls.length, 0);
+});

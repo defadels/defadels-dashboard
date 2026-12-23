@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
 import { contentDir, listContent, readContentFile } from './lib/content.js';
-import { Conflict, PROFILES, createTask, getTask, listTasks, listTeam, runProducer } from './lib/hermes.js';
+import { Conflict, PROFILES, createTask, getTask, listTasks, listTeam, runProducer, MODELS, setModel } from './lib/hermes.js';
 
 const PAGE = new URL('./public/index.html', import.meta.url);
 const MAKS_BODY = 20_000;
@@ -37,6 +37,12 @@ async function folderOf(root, id) {
 
 async function write(req, url, root, run) {
   const data = await readJson(req);
+  const ganti = /^\/api\/team\/(\w+)\/model$/.exec(url.pathname);
+  if (ganti) {
+    if (!Object.hasOwn(MODELS, data.provider)) throw new BadInput('provider tidak dikenal');
+    if (typeof data.model !== 'string' || !/^[a-z0-9][\w.:-]{0,79}$/i.test(data.model)) throw new BadInput('nama model tidak sah');
+    return setModel(ganti[1], data.provider, data.model, run);
+  }
   if (url.pathname === '/api/run-producer') return runProducer(await folderOf(root, data.folder), run);
   if (!PROFILES.includes(data.profile)) throw new BadInput('divisi tidak dikenal');
   const title = teks(data.title, 'judul', 200);
@@ -63,7 +69,10 @@ export function createServer({ root, run }) {
       const url = new URL(`http://${host}${req.url}`);
       const json = (data) => send(200, JSON.stringify(data), 'application/json');
 
-      if (req.method === 'POST' && ['/api/tasks', '/api/run-producer'].includes(url.pathname)) {
+      const ganti = /^\/api\/team\/(\w+)\/model$/.exec(url.pathname);
+      const bisaTulis = ['/api/tasks', '/api/run-producer'].includes(url.pathname) || PROFILES.includes(ganti?.[1]);
+      if (req.method === 'POST' && ganti && !bisaTulis) return send(404, 'divisi tidak dikenal');
+      if (req.method === 'POST' && bisaTulis) {
         if (!origin) return send(403, 'ditolak');
         if (req.headers['content-type'] !== 'application/json') return send(415, 'harus JSON');
         return json(await write(req, url, root, run));
@@ -75,6 +84,7 @@ export function createServer({ root, run }) {
       if (task) return json(await getTask(task[1], run));
       if (url.pathname === '/') return send(200, await readFile(PAGE), 'text/html');
       if (url.pathname === '/api/content') return send(200, JSON.stringify(await listContent(root)), 'application/json');
+      if (url.pathname === '/api/models') return json(MODELS);
       if (url.pathname === '/api/team') return send(200, JSON.stringify(await listTeam(run)), 'application/json');
       if (url.pathname === '/api/file') {
         try {

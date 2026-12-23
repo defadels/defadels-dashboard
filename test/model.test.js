@@ -1,0 +1,50 @@
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { setModel, Conflict } from '../lib/hermes.js';
+
+let cfg, calls, gagal;
+// Meniru perilaku Hermes: ganti provider menghapus base_url dan api_mode
+const run = async (args) => {
+  calls.push(args);
+  if (args.includes('get')) return JSON.stringify(cfg);
+  if (args.includes('set')) {
+    const [key, value] = args.slice(-2);
+    const k = key.replace('model.', '');
+    if (gagal === `set ${k}`) { gagal = null; throw new Error('gagal tulis'); }
+    if (k === 'provider' && value !== cfg.provider) { delete cfg.base_url; delete cfg.api_mode; }
+    cfg[k] = value;
+    return '';
+  }
+  if (args.includes('-z')) {
+    if (cfg.default === 'claude-salah') throw Object.assign(new Error('rc=2'), { stdout: 'x\nProvider said: HTTP 404: model: claude-salah\n' });
+    return 'OK\n';
+  }
+  throw new Error('tak dikenal');
+};
+const awal = { default: 'claude-a', provider: 'anthropic', base_url: 'https://api.anthropic.com', api_mode: 'anthropic_messages' };
+beforeEach(() => { cfg = { ...awal }; calls = []; gagal = null; });
+
+test('ganti model lalu verifikasi ke provider', async () => {
+  await setModel('penjadwal', 'openai-codex', 'gpt-x', run);
+  assert.deepEqual(cfg, { default: 'gpt-x', provider: 'openai-codex' });
+  assert.deepEqual(calls.at(-1).slice(0, 3), ['-p', 'penjadwal', '-z']);
+});
+
+test('model ditolak provider: konfigurasi lama dipulihkan utuh, alasan disampaikan', async () => {
+  await assert.rejects(setModel('penjadwal', 'anthropic', 'claude-salah', run), (e) => e instanceof Conflict && /HTTP 404/.test(e.message) && /dipulihkan/.test(e.message));
+  assert.deepEqual(cfg, awal);
+});
+
+test('gagal di tengah penulisan juga dipulihkan', async () => {
+  gagal = 'set default';
+  await assert.rejects(setModel('penjadwal', 'openai-codex', 'gpt-x', run), Conflict);
+  assert.deepEqual(cfg, awal);
+});
+
+test('pemulihan gagal dilaporkan terang-terangan beserta nilai lama', async () => {
+  const rusak = async (args) => {
+    if (args.includes('set') && cfg.default === 'claude-salah') throw new Error('disk penuh');
+    return run(args);
+  };
+  await assert.rejects(setModel('penjadwal', 'anthropic', 'claude-salah', rusak), /GAGAL dipulihkan.*claude-a/s);
+});

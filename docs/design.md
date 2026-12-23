@@ -1,6 +1,6 @@
 # Desain: dashboard tim agent konten defadels
 
-Status: disetujui; tahap 1-3 selesai. Latar: `/Users/defadels/Project/defadels/dashboard-agent/HANDOFF.md`.
+Status: disetujui; tahap 1-4 selesai. Latar: `/Users/defadels/Project/defadels/dashboard-agent/HANDOFF.md`.
 
 ## 1. Tujuan
 Satu layar untuk tahu tiap konten sampai tahap mana, apa yang menunggu pemilik, dan menggerakkan tim tanpa terminal.
@@ -60,13 +60,14 @@ Satu kartu per divisi: peran, provider, model, gateway, jumlah tugas, tombol **G
 | GET | `/api/team` | divisi, model, gateway, jumlah tugas (lewat CLI) |
 | POST | `/api/tasks` | buat kartu |
 | POST | `/api/run-producer` | kartu untuk `produser` pada satu folder |
+| GET | `/api/models` | provider dan saran nama model |
 | POST | `/api/team/:profile/model` | ganti provider + model |
 
 ## 7. Keamanan
 Bind `127.0.0.1`; tolak `Host`/`Origin` asing; aksi tulis hanya JSON POST dan minta konfirmasi; tanpa shell; profile dari daftar tetap; path tidak boleh keluar dari `Konten/`; `auth.json` dan `.env` tidak dibaca.
 
 ## 8. Risiko
-- **Ganti provider** bukan sekadar ganti nama model: config juga menyimpan `base_url` dan `api_mode`. `hermes -p <p> model` interaktif, jadi cara non-interaktif harus diuji dulu di profile percobaan.
+- **Ganti model** lewat `hermes config set` (provider lalu model; Hermes menghapus `base_url`/`api_mode` milik provider lama dan menentukannya sendiri). Model dicoba sekali; gagal berarti konfigurasi lama dipulihkan.
 - Kartu hanya jalan bila gateway hidup; dashboard menampilkan peringatan bila mati.
 - Klik ganda "Jalankan produser" bisa membuat kartu ganda; server menolak bila folder masih punya kartu belum `done`, kecuali kartu produser `blocked` yang diarsipkan lalu diganti. `--idempotency-key` tidak dipakai karena akan memblokir jalan ulang setelah kartu `done`.
 - **Jangan unblock kartu yang asetnya belum lengkap.** Setelah blokir kedua, Hermes memindahkannya ke `triage`; `kanban.auto_decompose` menulis ulang dan menjalankannya lagi, berulang tanpa henti (terjadi saat uji). Karena itu dashboard tidak punya tombol unblock.

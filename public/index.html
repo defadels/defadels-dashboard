@@ -212,6 +212,42 @@ async function load() {
     $('error').textContent = 'Gagal memuat konten: ' + e.message;
   }
 }
+let models = {};
+function modelForm(m) {
+  const box = el('details');
+  const form = el('form');
+  const provider = el('select', null, { name: 'provider' });
+  provider.append(...Object.keys(models).map((p) => el('option', p, { value: p })));
+  provider.value = m.provider;
+  const list = el('datalist', null, { id: `models-${m.profile}` });
+  const model = el('input', null, { name: 'model', list: list.id, required: '', maxlength: '80', autocomplete: 'off', placeholder: m.model });
+  const suggest = () => list.replaceChildren(...(models[provider.value] ?? []).map((x) => el('option', null, { value: x })));
+  provider.onchange = () => { model.value = ''; suggest(); };
+  suggest();
+  const button = el('button', 'Simpan');
+  const wrap = (text, input) => { const l = el('label', text); l.append(input); return l; };
+  form.append(wrap('Provider', provider), wrap('Model', model), list, button);
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const data = { provider: provider.value, model: model.value.trim() };
+    if (!confirm(`Ganti ${m.profile} ke ${data.provider} / ${data.model}? Model dicoba sekali (memakai sedikit kuota); kalau gagal, yang lama dipulihkan.`)) return;
+    button.disabled = true;
+    $('error').textContent = '';
+    $('notice').textContent = `Mengganti dan mencoba model ${m.profile}…`;
+    try {
+      await api(`/api/team/${m.profile}/model`, data);
+      await loadTeam();
+      $('notice').textContent = `${m.profile} sekarang memakai ${data.model}.`;
+    } catch (e) {
+      await loadTeam();
+      $('notice').textContent = '';
+      $('error').textContent = e.message;
+    }
+  };
+  box.append(el('summary', 'Ganti model'), form);
+  return box;
+}
+
 function memberCard(m) {
   const card = el('article');
   card.append(el('h2', m.profile), el('small', m.role));
@@ -227,15 +263,16 @@ function memberCard(m) {
   const tasks = m.tasks && Object.entries(m.tasks).map(([status, n]) => `${n} ${status}`).join(', ');
   row('Tugas', m.tasks ? tasks || 'tidak ada' : 'tidak terbaca');
   card.append(dl);
+  if (!m.error) card.append(modelForm(m));
   return card;
 }
 
 async function loadTeam() {
   $('team').replaceChildren(el('p', 'Membaca profile Hermes…', { class: 'muted' }));
   try {
-    const res = await fetch('/api/team');
-    if (!res.ok) throw new Error(await res.text());
-    $('team').replaceChildren(...(await res.json()).map(memberCard));
+    let team;
+    [models, team] = await Promise.all([api('/api/models'), api('/api/team')]);
+    $('team').replaceChildren(...team.map(memberCard));
     stamp();
   } catch (e) {
     $('team').replaceChildren();
