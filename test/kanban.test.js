@@ -1,0 +1,109 @@
+import { test, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import http from 'node:http';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { createServer } from '../server.js';
+
+const ID = '1 Januari 2027/a';
+let root, server, port, tasks, calls;
+const run = async (args) => {
+  calls.push(args);
+  const [, cmd] = args;
+  if (cmd === 'list') return JSON.stringify(tasks);
+  if (cmd === 'create') {
+    await new Promise((r) => setTimeout(r, 20));
+    const task = { id: 't_abc' + tasks.length, status: 'ready', assignee: args[args.indexOf('--assignee') + 1], workspace_path: args[args.indexOf('--workspace') + 1].slice(4) };
+    tasks.push(task);
+    return JSON.stringify(task);
+  }
+  if (cmd === 'show') return JSON.stringify({ task: { id: args[2], title: 'x' }, latest_summary: 'ringkas', events: [] });
+  if (cmd === 'log') throw new Error('no log');
+  if (cmd === 'archive') { tasks = tasks.filter((t) => t.id !== args[2]); return ''; }
+  throw new Error('tak dikenal ' + args.join(' '));
+};
+
+before(async () => {
+  root = await mkdtemp(path.join(tmpdir(), 'dash-'));
+  await mkdir(path.join(root, ID, 'assets'), { recursive: true });
+  server = createServer({ root, run });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  port = server.address().port;
+});
+after(async () => { server.close(); await rm(root, { recursive: true, force: true }); });
+beforeEach(() => { tasks = []; calls = []; });
+
+const request = (method, url, body, headers) => new Promise((resolve, reject) => {
+  const req = http.request({ host: '127.0.0.1', port, path: url, method, headers }, (res) => {
+    let data = '';
+    res.on('data', (d) => (data += d));
+    res.on('end', () => resolve({ status: res.statusCode, body: data }));
+  });
+  req.on('error', reject);
+  req.end(body);
+});
+const post = (url, data, headers = {}) => request('POST', url, JSON.stringify(data), {
+  origin: `http://127.0.0.1:${port}`, 'content-type': 'application/json', ...headers,
+});
+const creates = () => calls.filter((c) => c[1] === 'create');
+const card = { title: '--help', profile: 'copywriter', folder: ID, body: '--x\nbaris dua' };
+
+test('buat kartu: argumen aman, folder jadi workspace', async () => {
+  const r = await post('/api/tasks', card);
+  assert.equal(r.status, 200, r.body);
+  const args = creates()[0];
+  assert.deepEqual(args.slice(-2), ['--', '--help']);
+  assert.ok(args.includes('--body=--x\nbaris dua'));
+  assert.ok(args.includes(`dir:${path.join(root, ID)}`));
+});
+
+test('buat kartu: input tidak sah ditolak tanpa memanggil create', async () => {
+  for (const bad of [{ profile: 'default' }, { folder: '../..' }, { folder: 'tidak/ada' }, { title: '  ' }, { title: 'x'.repeat(201) }, { body: 7 }]) {
+    assert.equal((await post('/api/tasks', { ...card, ...bad })).status, 400, JSON.stringify(bad));
+  }
+  assert.equal((await post('/api/tasks', null)).status, 400);
+  assert.equal(creates().length, 0);
+});
+
+test('tulis wajib Origin sendiri dan JSON', async () => {
+  assert.equal((await post('/api/tasks', card, { origin: 'https://evil.example' })).status, 403);
+  assert.equal((await request('POST', '/api/tasks', '{}', { 'content-type': 'application/json' })).status, 403);
+  assert.equal((await post('/api/tasks', card, { 'content-type': 'text/plain' })).status, 415);
+  assert.equal(calls.length, 0);
+});
+
+test('jalankan produser: klik ganda hanya satu kartu', async () => {
+  const [a, b] = await Promise.all([post('/api/run-producer', { folder: ID }), post('/api/run-producer', { folder: ID })]);
+  assert.deepEqual([a.status, b.status].sort(), [200, 409]);
+  assert.equal(creates().length, 1);
+  assert.equal(creates()[0][creates()[0].indexOf('--assignee') + 1], 'produser');
+});
+
+test('jalankan produser: ditolak bila folder masih punya kartu aktif, boleh bila sudah done', async () => {
+  tasks = [{ id: 't_1', status: 'running', assignee: 'copywriter', workspace_path: path.join(root, ID) }];
+  assert.equal((await post('/api/run-producer', { folder: ID })).status, 409);
+  tasks[0].status = 'done';
+  assert.equal((await post('/api/run-producer', { folder: ID })).status, 200);
+});
+
+test('daftar dan detail kartu; log kosong bila belum ada', async () => {
+  tasks = [{ id: 't_1', status: 'ready' }];
+  assert.equal(JSON.parse((await request('GET', '/api/tasks')).body)[0].id, 't_1');
+  const d = JSON.parse((await request('GET', '/api/tasks/t_abc1')).body);
+  assert.equal(d.summary, 'ringkas');
+  assert.equal(d.log, '');
+  assert.equal((await request('GET', '/api/tasks/--help')).status, 404);
+});
+
+test('jalankan produser: kartu produser terblokir diarsipkan lalu diganti, bukan dibuka blokirnya', async () => {
+  tasks = [{ id: 't_1', status: 'blocked', assignee: 'produser', workspace_path: path.join(root, ID) }];
+  assert.equal((await post('/api/run-producer', { folder: ID })).status, 200);
+  assert.deepEqual(calls.filter((c) => c[1] !== 'list').map((c) => c[1]), ['archive', 'create']);
+});
+
+test('kartu terblokir milik divisi lain tidak diarsipkan diam-diam', async () => {
+  tasks = [{ id: 't_1', status: 'blocked', assignee: 'copywriter', workspace_path: path.join(root, ID) }];
+  assert.equal((await post('/api/run-producer', { folder: ID })).status, 409);
+  assert.ok(!calls.some((c) => c[1] === 'archive'));
+});

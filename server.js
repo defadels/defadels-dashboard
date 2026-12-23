@@ -3,10 +3,46 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
-import { listContent, readContentFile } from './lib/content.js';
-import { listTeam } from './lib/hermes.js';
+import { contentDir, listContent, readContentFile } from './lib/content.js';
+import { Conflict, PROFILES, createTask, getTask, listTasks, listTeam, runProducer } from './lib/hermes.js';
 
 const PAGE = new URL('./public/index.html', import.meta.url);
+const MAKS_BODY = 20_000;
+
+class BadInput extends Error {}
+
+async function readJson(req) {
+  let raw = '';
+  for await (const chunk of req) {
+    raw += chunk;
+    if (raw.length > MAKS_BODY) throw new BadInput('isian terlalu panjang');
+  }
+  try {
+    const data = JSON.parse(raw);
+    if (data && typeof data === 'object') return data;
+  } catch { /* jatuh ke bawah */ }
+  throw new BadInput('isian bukan JSON objek');
+}
+
+const teks = (v, nama, maks) => {
+  if (typeof v !== 'string' || !v.trim() || v.length > maks) throw new BadInput(`${nama} wajib diisi, maksimal ${maks} karakter`);
+  return v.trim();
+};
+
+async function folderOf(root, id) {
+  const dir = await contentDir(root, id);
+  if (!dir) throw new BadInput('folder konten tidak dikenal');
+  return dir;
+}
+
+async function write(req, url, root, run) {
+  const data = await readJson(req);
+  if (url.pathname === '/api/run-producer') return runProducer(await folderOf(root, data.folder), run);
+  if (!PROFILES.includes(data.profile)) throw new BadInput('divisi tidak dikenal');
+  const title = teks(data.title, 'judul', 200);
+  const body = teks(data.body, 'instruksi', 5000);
+  return createTask({ title, body, profile: data.profile, dir: await folderOf(root, data.folder) }, run);
+}
 
 export function createServer({ root, run }) {
   return http.createServer(async (req, res) => {
@@ -24,9 +60,19 @@ export function createServer({ root, run }) {
       const hosts = [`127.0.0.1:${port}`, `localhost:${port}`];
       const { host, origin } = req.headers;
       if (!hosts.includes(host) || (origin && !hosts.some((h) => origin === `http://${h}`))) return send(403, 'ditolak');
-      if (req.method !== 'GET') return send(405, 'hanya baca');
-
       const url = new URL(`http://${host}${req.url}`);
+      const json = (data) => send(200, JSON.stringify(data), 'application/json');
+
+      if (req.method === 'POST' && ['/api/tasks', '/api/run-producer'].includes(url.pathname)) {
+        if (!origin) return send(403, 'ditolak');
+        if (req.headers['content-type'] !== 'application/json') return send(415, 'harus JSON');
+        return json(await write(req, url, root, run));
+      }
+      if (req.method !== 'GET') return send(405, 'metode tidak didukung');
+
+      if (url.pathname === '/api/tasks') return json(await listTasks(run));
+      const task = /^\/api\/tasks\/(t_[0-9a-f]+)$/.exec(url.pathname);
+      if (task) return json(await getTask(task[1], run));
       if (url.pathname === '/') return send(200, await readFile(PAGE), 'text/html');
       if (url.pathname === '/api/content') return send(200, JSON.stringify(await listContent(root)), 'application/json');
       if (url.pathname === '/api/team') return send(200, JSON.stringify(await listTeam(run)), 'application/json');
@@ -39,6 +85,8 @@ export function createServer({ root, run }) {
       }
       send(404, 'tidak ada');
     } catch (e) {
+      if (e instanceof BadInput) return send(400, e.message);
+      if (e instanceof Conflict) return send(409, e.message);
       console.error(e);
       send(500, 'kesalahan server, lihat terminal');
     }

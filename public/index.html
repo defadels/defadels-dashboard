@@ -31,6 +31,12 @@
   article h2 { margin: 0; }
   dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 10px 0 0; }
   dt { color: var(--muted); } dd { margin: 0; }
+  summary { cursor: pointer; margin-top: 16px; }
+  form { display: grid; gap: 8px; max-width: 520px; margin-top: 8px; justify-items: start; }
+  label { display: grid; gap: 2px; width: 100%; }
+  input, select, textarea { font: inherit; width: 100%; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: inherit; }
+  #columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); gap: 12px; overflow-x: auto; margin-top: 16px; align-items: start; }
+  #columns article { margin-bottom: 8px; }
 </style>
 </head>
 <body>
@@ -38,12 +44,14 @@
   <h1>Tim konten defadels</h1>
   <nav aria-label="Tampilan">
     <button type="button" data-tab="pipeline" aria-pressed="true">Pipeline</button>
+    <button type="button" data-tab="kanban" aria-pressed="false">Kanban</button>
     <button type="button" data-tab="team" aria-pressed="false">Tim</button>
   </nav>
   <small id="updated"></small>
   <button id="reload" type="button">Muat ulang</button>
 </header>
 <p id="error" class="bad" role="alert"></p>
+<p id="notice" class="ok" role="status"></p>
 <main id="pipeline">
 <section id="waiting"></section>
 <div class="scroll"><table>
@@ -51,6 +59,20 @@
   <tbody id="rows"></tbody>
 </table></div>
 <section id="detail" aria-live="polite"></section>
+</main>
+<main id="kanban" hidden>
+  <details>
+    <summary>Buat kartu</summary>
+    <form id="create">
+      <label>Judul <input name="title" required maxlength="200"></label>
+      <label>Divisi <select name="profile"></select></label>
+      <label>Folder konten <select name="folder" required></select></label>
+      <label>Instruksi <textarea name="body" rows="4" required maxlength="5000"></textarea></label>
+      <button>Buat kartu</button>
+    </form>
+  </details>
+  <div id="columns"></div>
+  <section id="card" aria-live="polite"></section>
 </main>
 <main id="team" hidden></main>
 <script>
@@ -62,7 +84,34 @@ function el(tag, text, attrs = {}) {
   for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
   return n;
 }
-let items = [], selected = null;
+let items = [], selected = null, tasks = [];
+const STATUS = ['triage', 'todo', 'scheduled', 'ready', 'running', 'blocked', 'review', 'done'];
+const DIVISI = ['produser', 'penjadwal', 'copywriter', 'factchecker', 'produksi'];
+
+async function api(url, data) {
+  const res = await fetch(url, data && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// Semua aksi tulis lewat sini: konfirmasi, kunci tombol, laporkan hasil
+async function act(button, question, url, data) {
+  if (!confirm(question)) return false;
+  button.disabled = true;
+  $('error').textContent = '';
+  $('notice').textContent = 'Mengirim ke Hermes…';
+  try {
+    const task = await api(url, data);
+    $('notice').textContent = `Kartu ${task.id} dibuat. Lihat tab Kanban.`;
+    return true;
+  } catch (e) {
+    $('notice').textContent = '';
+    $('error').textContent = e.message;
+    return false;
+  } finally {
+    button.disabled = false;
+  }
+}
 
 function mark(done) {
   return el('td', done ? '✓' : '–', { class: done ? 'ok' : 'muted', 'aria-label': done ? 'selesai' : 'belum' });
@@ -86,6 +135,16 @@ function render() {
     p.append(openButton(c, c.title), el('span', ` : ${c.waiting}`, { class: 'wait' }));
     $('waiting').append(p);
   }
+  const blocked = tasks.filter((t) => t.status === 'blocked');
+  $('waiting').firstChild.textContent = `Menunggu kamu (${waiting.length + blocked.length})`;
+  for (const t of blocked) {
+    const p = el('p');
+    const b = el('button', t.title, { type: 'button', class: 'link' });
+    b.onclick = async () => { await showTab('kanban'); showCard(t.id); };
+    p.append(b, el('span', ` : kartu ${t.assignee} terblokir`, { class: 'wait' }));
+    $('waiting').append(p);
+  }
+  if (waiting.length + blocked.length) $('waiting').querySelector('p.muted')?.remove();
 
   $('rows').replaceChildren(...items.map((c) => {
     const tr = el('tr', null, { 'aria-selected': c.id === selected });
@@ -112,6 +171,12 @@ function renderDetail() {
   if (!c.stages.production) {
     box.append(el('p', c.missing.length ? `Syarat produksi yang belum ada: ${c.missing.join(', ')}` : 'Semua syarat produksi terpenuhi.'));
   }
+  const go = el('button', 'Jalankan produser', { type: 'button' });
+  go.onclick = () => {
+    const kurang = c.stages.fact === 'lolos' && !c.stages.production && c.missing.length ? ` Aset belum lengkap (${c.missing.join(', ')}), jadi produser hanya akan berhenti di gerbang.` : '';
+    act(go, `Jalankan produser untuk "${c.title}"?${kurang} Agent langsung bekerja dan memakai kuota langganan.`, '/api/run-producer', { folder: c.id });
+  };
+  box.append(go, el('br'));
   const view = el('pre');
   view.hidden = true;
   for (const [folder, files] of Object.entries(c.files)) {
@@ -138,9 +203,9 @@ const stamp = () => { $('updated').textContent = 'diperbarui ' + new Date().toLo
 
 async function load() {
   try {
-    const res = await fetch('/api/content');
-    if (!res.ok) throw new Error(await res.text());
-    items = await res.json();
+    items = await api('/api/content');
+    // Kanban gagal tidak boleh menutupi pipeline
+    tasks = await api('/api/tasks').catch(() => { $('error').textContent = 'Kanban tidak terbaca: kartu terblokir tidak ditampilkan.'; return []; });
     stamp();
     render();
   } catch (e) {
@@ -178,16 +243,75 @@ async function loadTeam() {
   }
 }
 
-let tab = 'pipeline';
-const refresh = () => { $('error').textContent = ''; return tab === 'team' ? loadTeam() : load(); };
-for (const b of document.querySelectorAll('[data-tab]')) {
-  b.onclick = () => {
-    tab = b.dataset.tab;
-    for (const x of document.querySelectorAll('[data-tab]')) x.setAttribute('aria-pressed', x === b);
-    for (const id of ['pipeline', 'team']) $(id).hidden = id !== tab;
-    refresh();
-  };
+async function loadKanban() {
+  try {
+    [items, tasks] = await Promise.all([api('/api/content'), api('/api/tasks')]);
+  } catch (e) {
+    $('error').textContent = 'Gagal memuat kanban: ' + e.message;
+    return;
+  }
+  const form = $('create');
+  const keep = form.folder.value;
+  form.folder.replaceChildren(...items.map((c) => el('option', c.id, { value: c.id })));
+  if (keep) form.folder.value = keep;
+  const columns = STATUS.filter((s) => tasks.some((t) => t.status === s)).map((s) => {
+    const col = el('div');
+    const list = tasks.filter((t) => t.status === s);
+    col.append(el('h2', `${s} (${list.length})`), ...list.map((t) => {
+      const card = el('article');
+      const b = el('button', t.title, { type: 'button', class: 'link' });
+      b.onclick = () => showCard(t.id);
+      card.append(b, el('small', `${t.assignee ?? 'tanpa divisi'} · ${t.id}`));
+      return card;
+    }));
+    return col;
+  });
+  $('columns').replaceChildren(...(columns.length ? columns : [el('p', 'Belum ada kartu.', { class: 'muted' })]));
+  stamp();
 }
+
+async function showCard(id) {
+  const box = $('card');
+  box.replaceChildren(el('p', 'Membaca kartu…', { class: 'muted' }));
+  try {
+    const { task, summary, log } = await api(`/api/tasks/${id}`);
+    box.replaceChildren(
+      el('h2', `${task.title} (${task.status})`),
+      el('pre', task.body || 'Tanpa instruksi.'),
+      el('strong', 'Ringkasan'), el('pre', summary || task.last_failure_error || 'Belum ada.'),
+      el('strong', 'Log (bagian akhir)'), el('pre', log || 'Belum ada log.'),
+    );
+    if (task.status === 'blocked') {
+      box.firstChild.after(el('p', 'Lengkapi yang diminta di ringkasan, lalu buka konten di tab Pipeline dan tekan "Jalankan produser". Jangan unblock kartu ini sebelum lengkap: Hermes bisa menjalankannya berulang.', { class: 'wait' }));
+    }
+    box.scrollIntoView({ block: 'nearest' });
+  } catch (e) {
+    box.replaceChildren(el('p', 'Gagal membaca kartu: ' + e.message, { class: 'bad' }));
+  }
+}
+
+$('create').profile.replaceChildren(...DIVISI.map((p) => el('option', p, { value: p })));
+$('create').onsubmit = async (event) => {
+  event.preventDefault();
+  const form = event.target;
+  const data = Object.fromEntries(new FormData(form));
+  if (await act(form.querySelector('button'), `Buat kartu untuk ${data.profile}? Agent langsung bekerja dan memakai kuota langganan.`, '/api/tasks', data)) {
+    form.title.value = form.body.value = '';
+    loadKanban();
+  }
+};
+
+let tab = 'pipeline';
+const loaders = { pipeline: load, kanban: loadKanban, team: loadTeam };
+const refresh = () => { $('error').textContent = ''; return loaders[tab](); };
+function showTab(name) {
+  tab = name;
+  $('notice').textContent = '';
+  for (const x of document.querySelectorAll('[data-tab]')) x.setAttribute('aria-pressed', x.dataset.tab === name);
+  for (const id of Object.keys(loaders)) $(id).hidden = id !== name;
+  return refresh();
+}
+for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => showTab(b.dataset.tab);
 $('reload').onclick = refresh;
 refresh();
 </script>

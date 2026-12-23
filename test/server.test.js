@@ -54,7 +54,7 @@ test('Host atau Origin asing ditolak', async () => {
   assert.equal((await get('/api/content', { origin: `http://localhost:${port}`, host: `localhost:${port}` })).status, 200);
 });
 
-test('tahap 1 hanya baca', async () => {
+test('rute baca menolak POST', async () => {
   assert.equal((await get('/api/content', {}, 'POST')).status, 405);
 });
 

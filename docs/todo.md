@@ -15,9 +15,9 @@ Aturan: kerjakan berurutan, tiap tahap diuji dan di-commit sebelum lanjut.
 - Selesai bila: model sama dengan `hermes profile list`
 
 ## Tahap 3: Kanban dan jalankan produser
-- [ ] `/api/tasks` + detail + log
-- [ ] Tab Kanban + form buat kartu
-- [ ] Tombol Jalankan produser (konfirmasi + idempotency key)
+- [x] `/api/tasks` + detail + log
+- [x] Tab Kanban + form buat kartu
+- [x] Tombol Jalankan produser (konfirmasi + cek kartu aktif)
 - Selesai bila: kartu uji pada folder percobaan dikerjakan produser
 
 ## Tahap 4: Ganti model
