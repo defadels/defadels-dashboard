@@ -1,6 +1,25 @@
 # defadels-dashboard
 
+Dashboard lokal untuk tim agent konten defadels di Hermes.
+
+## Menjalankan
+Butuh Node 22+ dan perintah `hermes` di PATH. Tanpa `npm install`.
+
     npm start   # http://127.0.0.1:4317
     npm test
 
-`PORT` dan `KONTEN_ROOT` bisa diubah lewat environment. Rancangan: `docs/design.md`, urutan kerja: `docs/todo.md`.
+`PORT` (bawaan 4317) dan `KONTEN_ROOT` (bawaan `~/Project/defadels/Konten`) bisa diubah lewat environment.
+
+## Isi
+- **Pipeline**: tahap tiap konten, yang menunggu kamu, isi file teks, tombol Jalankan produser.
+- **Kanban**: kartu per status, riwayat, log, buat kartu.
+- **Tim**: model, provider, gateway tiap divisi; ganti model.
+
+## Perlu diketahui
+- Jalankan produser, Buat kartu, dan Ganti model memakai kuota langganan.
+- **Jangan unblock kartu yang asetnya belum lengkap.** Hermes bisa melemparnya ke `triage` lalu menjalankannya berulang. Lengkapi aset, lalu tekan Jalankan produser (kartu lama diarsipkan).
+- Ganti model dicoba sekali ke provider; kalau gagal, konfigurasi lama dipulihkan.
+- Daftar model memanggil fungsi internal Hermes. Bila pembaruan Hermes merusaknya, tampil daftar cadangan.
+- Hanya untuk mesin sendiri: tanpa login, hanya `127.0.0.1`. Jangan dibuka ke jaringan.
+
+Rancangan: `docs/design.md`. Urutan kerja: `docs/todo.md`.
