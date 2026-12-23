@@ -54,6 +54,7 @@ Satu kartu per divisi: peran, provider, model, gateway, jumlah tugas, tombol **G
 ## 6. API
 | Method | Path | Isi |
 |---|---|---|
+| GET | `/api/events` | perubahan langsung (SSE); tiga halaman terpisah, lihat `halaman.md` |
 | GET | `/api/content` | daftar konten + status |
 | GET | `/api/file?path=` | isi file teks di dalam `Konten/` |
 | GET | `/api/tasks`, `/api/tasks/:id` | kartu, detail, log |

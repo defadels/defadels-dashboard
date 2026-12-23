@@ -11,6 +11,8 @@ Butuh Node 22+ dan perintah `hermes` di PATH. Tanpa `npm install`.
 `PORT` (bawaan 4317) dan `KONTEN_ROOT` (bawaan `~/Project/defadels/Konten`) bisa diubah lewat environment.
 
 ## Isi
+Tiga halaman yang diperbarui sendiri (`/pipeline`, `/kanban`, `/tim`) dan saling menaut.
+
 - **Pipeline**: tahap tiap konten, yang menunggu kamu, isi file teks, tombol Jalankan produser.
 - **Kanban**: kartu per status, riwayat, log, buat kartu.
 - **Tim**: model, provider, gateway tiap divisi; ganti model.
@@ -22,4 +24,4 @@ Butuh Node 22+ dan perintah `hermes` di PATH. Tanpa `npm install`.
 - Daftar model memanggil fungsi internal Hermes. Bila pembaruan Hermes merusaknya, tampil daftar cadangan.
 - Hanya untuk mesin sendiri: tanpa login, hanya `127.0.0.1`. Jangan dibuka ke jaringan.
 
-Rancangan: `docs/design.md`. Urutan kerja: `docs/todo.md`.
+Rancangan: `docs/rancangan.md`, `docs/halaman.md`. Urutan kerja: `docs/todo.md`.

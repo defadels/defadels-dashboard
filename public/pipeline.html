@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline · defadels</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main id="pipeline">
+  <h1 id="headline">Memuat konten…</h1>
+  <section id="waiting"></section>
+  <div class="row tools">
+    <div class="row" id="filters" role="group" aria-label="Saring konten"></div>
+    <input id="q" type="search" placeholder="Cari konten" aria-label="Cari konten">
+  </div>
+  <div class="grid" id="list"></div>
+</main>
+<script src="/app.js"></script>
+<script>
+let filter = 'all';
+
+const FILTERS = [
+  ['all', 'Semua', () => true],
+  ['open', 'Belum selesai', (c) => !c.stages.production],
+  ['waiting', 'Menunggu kamu', (c) => Boolean(c.waiting)],
+  ['done', 'Selesai', (c) => c.stages.production],
+];
+const STAGES = [['Brief', 'brief', 'brief.md'], ['Naskah', 'script', 'script.md'], ['Fakta', 'fact', 'factcheck.md'], ['Rekaman', 'recording'], ['Produksi', 'production']];
+const isDone = (c, key) => (key === 'fact' ? c.stages.fact === 'lolos' : c.stages[key]);
+
+function steps(c) {
+  const box = el('div', null, { class: 'steps' });
+  STAGES.forEach(([name, key, file], i) => {
+    const done = isDone(c, key);
+    const failed = key === 'fact' && ['revisi', 'unknown'].includes(c.stages.fact);
+    // "Berikutnya" hanya bila tahap sesudahnya juga kosong; konten lama boleh bolong
+    const next = !done && STAGES.slice(0, i).every(([, k]) => isDone(c, k)) && STAGES.slice(i).every(([, k]) => !isDone(c, k));
+    const label = failed ? (c.stages.fact === 'revisi' ? 'Revisi' : 'Fakta ?') : name;
+    const state = failed ? label : done ? 'sudah ada' : 'belum ada';
+    const b = el('button', label, { type: 'button', class: `step ${failed ? 'fail' : done ? 'done' : next ? 'next' : ''}`, title: `${name}: ${state}`, 'aria-label': `${name}: ${state}, ${c.title}` });
+    b.dataset.key = `${c.id}#${key}`;
+    b.onclick = () => openContent(c, { name, done: done || failed, file });
+    box.append(b);
+  });
+  return box;
+}
+
+function contentCard(c) {
+  const card = el('article', null, { class: 'panel-card content' });
+  const title = el('button', c.title, { type: 'button', class: 'title' });
+  title.dataset.key = c.id;
+  title.onclick = () => openContent(c);
+  const status = c.waiting || (c.stages.production ? 'Selesai diproduksi' : 'Belum diproduksi');
+  card.append(title, el('small', c.date), el('p', status, { class: c.waiting ? 'wait' : c.stages.production ? 'ok' : 'muted' }), steps(c));
+  for (const t of tasksOf(c)) {
+    const p = el('p', null, { class: 'work' });
+    p.append(el('a', `${t.assignee}: ${t.status}`, { href: `/kanban#${t.id}`, 'data-key': t.id }));
+    card.append(p);
+  }
+  return card;
+}
+
+function render() {
+  const items = state.content, tasks = state.tasks ?? [];
+  if (!items) return;
+  const q = $('q').value.trim().toLowerCase();
+
+  const open = items.filter((c) => !c.stages.production).length;
+  $('headline').replaceChildren(...(open ? [el('b', `${open} konten`), ' masih perlu dikerjakan'] : [items.length ? 'Semua konten sudah diproduksi' : 'Belum ada konten']));
+
+  const blocked = tasks.filter((t) => t.status === 'blocked');
+  const waiting = items.filter((c) => c.waiting);
+  $('waiting').replaceChildren();
+  if (waiting.length + blocked.length) {
+    $('waiting').append(el('h2', `Menunggu kamu (${waiting.length + blocked.length})`));
+    const line = (text, note, onclick) => {
+      const p = el('p');
+      const b = el('button', text, { type: 'button', class: 'link' });
+      b.onclick = onclick;
+      b.dataset.key = `wait-${text}`;
+      p.append(b, el('span', ` : ${note}`, { class: 'wait' }));
+      $('waiting').append(p);
+    };
+    for (const c of waiting) line(c.title, c.waiting, () => openContent(c));
+    for (const t of blocked) line(t.title, `kartu ${t.assignee} terblokir`, () => location.assign(`/kanban#${t.id}`));
+  }
+
+  $('filters').replaceChildren(...FILTERS.map(([id, label, match]) => {
+    const b = el('button', `${label} (${items.filter(match).length})`, { type: 'button', class: 'chip', 'aria-pressed': id === filter });
+    b.dataset.key = `filter-${id}`;
+    b.onclick = () => { filter = id; keepFocus(render); };
+    return b;
+  }));
+
+  const match = FILTERS.find(([id]) => id === filter)[2];
+  const shown = items.filter((c) => match(c) && `${c.title} ${c.date}`.toLowerCase().includes(q));
+  $('list').replaceChildren(...shown.map(contentCard));
+  if (!shown.length) $('list').append(el('p', items.length ? 'Tidak ada konten yang cocok. Hapus pencarian atau pilih "Semua".' : 'Buat folder konten di Konten/<tanggal>/<judul>/assets.', { class: 'empty' }));
+}
+
+/* ---------- panel konten ---------- */
+let open = null; // { id, stage, path, json }
+onPanelClose = () => { open = null; };
+function openContent(c, stage, path) {
+  open = { id: c.id, stage, path, json: JSON.stringify(c) };
+  const view = el('pre', null, { tabindex: '-1' });
+  view.hidden = true;
+  const show = async (path) => {
+    open.path = path;
+    view.hidden = false;
+    view.textContent = 'Membaca file…';
+    try {
+      const res = await fetch('/api/file?path=' + encodeURIComponent(path));
+      view.textContent = await res.text();
+    } catch {
+      view.textContent = 'File tidak bisa dibaca. Coba lagi.';
+    }
+  };
+  const nodes = [el('h2', c.title), el('small', c.date)];
+  if (stage) nodes.push(el('p', `${stage.name}: ${stage.done ? 'file ada' : 'belum ada'}`, { class: stage.done ? 'ok' : 'wait' }));
+  if (!c.stages.production) {
+    nodes.push(el('p', c.missing.length ? `Syarat produksi yang belum ada: ${c.missing.join(', ')}` : 'Semua syarat produksi terpenuhi.'));
+  }
+  const go = el('button', 'Jalankan produser', { type: 'button', class: 'primary' });
+  go.onclick = () => {
+    const kurang = c.stages.fact === 'lolos' && !c.stages.production && c.missing.length ? ` Aset belum lengkap (${c.missing.join(', ')}), jadi produser hanya akan berhenti di gerbang.` : '';
+    act(go, `Jalankan produser untuk "${c.title}"?${kurang} Agent langsung bekerja dan memakai kuota langganan.`, '/api/run-producer', { folder: c.id });
+  };
+  const actions = el('p');
+  actions.append(go);
+  nodes.push(actions, view);
+  for (const [folder, files] of Object.entries(c.files)) {
+    const ul = el('ul');
+    for (const f of files) {
+      const li = el('li');
+      if (/\.(md|txt|json)$/i.test(f)) {
+        const b = el('button', f, { type: 'button', class: 'link' });
+        b.onclick = async () => { await show(`${c.id}/${folder}/${f}`); view.focus(); };
+        li.append(b);
+      } else li.textContent = f;
+      ul.append(li);
+    }
+    nodes.push(el('strong', `${folder}/`), files.length ? ul : el('p', 'kosong', { class: 'muted' }));
+  }
+  openPanel(...nodes);
+  const first = path ?? (stage?.file && c.files.assets.includes(stage.file) ? `${c.id}/assets/${stage.file}` : null);
+  if (first) show(first);
+}
+
+// Panel ikut diperbarui bila kontennya berubah, tanpa kehilangan file dan posisi gulir
+function syncPanel() {
+  const c = open && state.content.find((x) => x.id === open.id);
+  if (!c || JSON.stringify(c) === open.json) return;
+  const top = $('panel').scrollTop;
+  openContent(c, open.stage && { ...open.stage, done: open.stage.file ? c.files.assets.includes(open.stage.file) : open.stage.done }, open.path);
+  $('panel').scrollTop = top;
+}
+
+let wanted = decodeURIComponent(location.hash.slice(1));
+onData = () => {
+  if (!state.content) return;
+  keepFocus(render);
+  syncPanel();
+  const c = wanted && state.content.find((x) => x.id === wanted);
+  if (c) { wanted = ''; openContent(c); }
+};
+$('q').oninput = render;
+$('list').replaceChildren(...Array.from({ length: 2 }, () => el('div', null, { class: 'skeleton', 'aria-hidden': 'true' })));
+
+connect();
+</script>
+</body>
+</html>

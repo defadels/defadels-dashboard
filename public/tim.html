@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tim · defadels</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main>
+  <h1>Tim agent</h1>
+  <div id="team" class="grid" style="margin-top:20px"></div>
+</main>
+<script src="/app.js"></script>
+<script>
+let models = {};
+const LAIN = '__lain';
+function modelForm(m) {
+  const box = el('details');
+  const form = el('form', null, { class: 'fields' });
+  const provider = el('select', null, { name: 'provider' });
+  provider.append(...Object.keys(models).map((p) => el('option', p, { value: p })));
+  provider.value = m.provider;
+  const select = el('select', null, { name: 'model', required: '' });
+  const custom = el('input', null, { name: 'custom', maxlength: '80', autocomplete: 'off', placeholder: 'nama model' });
+  const wrap = (text, input) => { const l = el('label', text); l.append(input); return l; };
+  const customRow = wrap('Nama model', custom);
+  const toggle = () => { customRow.hidden = select.value !== LAIN; custom.required = !customRow.hidden; };
+  const fill = () => {
+    const list = [...new Set([...(provider.value === m.provider ? [m.model] : []), ...(models[provider.value] ?? [])])];
+    select.replaceChildren(el('option', 'Pilih model…', { value: '' }), ...list.map((x) => el('option', x, { value: x })), el('option', 'Ketik sendiri…', { value: LAIN }));
+    select.value = provider.value === m.provider ? m.model : '';
+    toggle();
+  };
+  provider.onchange = fill;
+  select.onchange = toggle;
+  fill();
+  const button = el('button', 'Simpan', { class: 'primary' });
+  form.append(wrap('Provider', provider), wrap('Model', select), customRow, button);
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const data = { provider: provider.value, model: (select.value === LAIN ? custom.value : select.value).trim() };
+    if (!(await ask(`Ganti ${m.profile} ke ${data.provider} / ${data.model}? Model dicoba sekali (memakai sedikit kuota); kalau gagal, yang lama dipulihkan.`))) return;
+    button.disabled = true;
+    toast(`Mengganti dan mencoba model ${m.profile}…`, 'busy');
+    try {
+      await api(`/api/team/${m.profile}/model`, data);
+      box.open = false;
+      toast(`${m.profile} sekarang memakai ${data.model}.`);
+    } catch (e) {
+      toast(e.message, 'error');
+    } finally {
+      button.disabled = false;
+    }
+  };
+  box.append(el('summary', 'Ganti model'), form);
+  return box;
+}
+
+function memberCard(m) {
+  const card = el('article', null, { class: 'panel-card', 'data-profile': m.profile });
+  card.append(el('h2', m.profile, { style: 'margin:0' }), el('small', m.role));
+  if (m.error) card.append(el('p', m.error, { class: 'bad' }));
+  const dl = el('dl');
+  const row = (label, value, cls) => dl.append(el('dt', label), el('dd', value, cls ? { class: cls } : {}));
+  if (!m.error) {
+    row('Model', m.model);
+    row('Provider', m.provider);
+    const up = m.gateway === 'running';
+    row('Gateway', up ? m.gateway : `${m.gateway} (kartu tidak akan jalan)`, up ? 'ok' : 'bad');
+  }
+  card.append(dl, el('strong', 'Sedang dikerjakan'), el('div', null, { class: 'work' }));
+  if (!m.error) card.append(modelForm(m));
+  return card;
+}
+
+const cards = () => [...$('team').querySelectorAll('article')];
+
+function renderTeam() {
+  const { members, catalog } = state.team;
+  models = catalog.models;
+  if (catalog.cadangan) $('error').textContent = 'Katalog model Hermes tidak terbaca; daftar pilihan hanya cadangan.';
+  const old = new Map(cards().map((c) => [c.dataset.profile, c]));
+  // Formulir yang sedang dibuka tidak boleh dibangun ulang di bawah tangan pemakai
+  $('team').replaceChildren(...members.map((m) => (old.get(m.profile)?.querySelector('details[open]') ? old.get(m.profile) : memberCard(m))));
+}
+
+// Tugas datang dari aliran Kanban, jauh lebih sering daripada data model
+function renderWork() {
+  for (const card of cards()) {
+    const mine = (state.tasks ?? []).filter((t) => t.assignee === card.dataset.profile && t.status !== 'done');
+    const nodes = mine.map((t) => {
+      const p = el('p');
+      p.append(el('a', t.title, { href: `/kanban#${t.id}`, 'data-key': t.id }), el('small', t.status));
+      return p;
+    });
+    card.querySelector('.work').replaceChildren(...(nodes.length ? nodes : [el('p', state.tasks ? 'Tidak ada.' : 'Memuat…', { class: 'muted' })]));
+  }
+}
+
+onData = (key) => keepFocus(() => {
+  if (key === 'team') renderTeam();
+  if (state.team) renderWork();
+});
+$('team').replaceChildren(...Array.from({ length: 5 }, () => el('div', null, { class: 'skeleton', 'aria-hidden': 'true' })));
+
+connect();
+</script>
+</body>
+</html>

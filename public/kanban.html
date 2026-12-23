@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kanban · defadels</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main id="kanban">
+  <h1>Kanban tim</h1>
+  <details id="create-box">
+    <summary>Buat kartu</summary>
+    <form id="create" class="fields">
+      <label>Judul <input name="title" required maxlength="200"></label>
+      <label>Divisi <select name="profile"></select></label>
+      <label>Folder konten <select name="folder" required></select></label>
+      <label>Instruksi <textarea name="body" rows="4" required maxlength="5000"></textarea></label>
+      <button class="primary">Buat kartu</button>
+    </form>
+  </details>
+  <div id="columns"></div>
+</main>
+<script src="/app.js"></script>
+<script>
+const STATUS = ['triage', 'todo', 'scheduled', 'ready', 'running', 'blocked', 'review', 'done'];
+const DIVISI = ['produser', 'penjadwal', 'copywriter', 'factchecker', 'produksi'];
+let opened = 0, shown = null; // opened menolak jawaban lambat dari kartu yang sudah diganti
+onPanelClose = () => { opened++; shown = null; };
+
+function links(task) {
+  const p = el('p');
+  const c = contentOf(task);
+  if (c) p.append(el('a', `Konten: ${c.title}`, { href: `/pipeline#${encodeURIComponent(c.id)}` }), ' · ');
+  p.append(el('a', 'Lihat tim', { href: '/tim' }));
+  return p;
+}
+
+async function openCard(id, quiet) {
+  const mine = ++opened;
+  shown = { id, status: state.tasks?.find((t) => t.id === id)?.status };
+  if (!quiet) openPanel(el('p', 'Membaca kartu…', { class: 'muted' }));
+  try {
+    const { task, summary, runs, log } = await api(`/api/tasks/${id}`);
+    if (mine !== opened) return;
+    const nodes = [
+      el('h2', task.title),
+      el('small', `${task.status} · ${task.assignee ?? 'tanpa divisi'} · ${task.id}`),
+      links(task),
+      el('pre', task.body || 'Tanpa instruksi.'),
+      el('strong', `Riwayat run (${runs.length})`),
+      el('pre', runs.map((r) => `#${r.id} ${r.outcome ?? r.status} · ${r.profile} · ${new Date(r.started_at * 1000).toLocaleString('id-ID')}${r.error ? `\n  ${r.error}` : ''}`).join('\n') || 'Belum pernah jalan.'),
+      el('strong', 'Ringkasan'), el('pre', summary || task.last_failure_error || 'Belum ada.'),
+      el('strong', 'Log (bagian akhir)'), el('pre', log || 'Belum ada log.'),
+    ];
+    if (task.status === 'blocked') {
+      nodes.splice(2, 0, el('p', 'Lengkapi yang diminta di ringkasan, lalu buka konten di halaman Pipeline dan tekan "Jalankan produser". Jangan unblock kartu ini sebelum lengkap: Hermes bisa menjalankannya berulang.', { class: 'wait' }));
+    }
+    $('detail').replaceChildren(...nodes);
+  } catch (e) {
+    if (mine === opened) $('detail').replaceChildren(el('p', 'Gagal membaca kartu: ' + e.message, { class: 'bad' }));
+  }
+}
+function renderKanban() {
+  const { tasks } = state;
+  if (!tasks) return;
+  const columns = STATUS.filter((s) => tasks.some((t) => t.status === s)).map((s) => {
+    const col = el('div');
+    const list = tasks.filter((t) => t.status === s);
+    col.append(el('h2', `${s} (${list.length})`), ...list.map((t) => {
+      const b = el('button', null, { type: 'button', class: 'task', 'data-key': t.id });
+      const c = contentOf(t);
+      b.append(el('strong', t.title), el('small', `${t.assignee ?? 'tanpa divisi'} · ${c?.title ?? t.id}`));
+      b.onclick = () => openCard(t.id);
+      return b;
+    }));
+    return col;
+  });
+  $('columns').replaceChildren(...(columns.length ? columns : [el('p', 'Belum ada kartu. Kartu muncul saat produser dijalankan.', { class: 'empty' })]));
+}
+
+let folders = '';
+function renderFolders() {
+  const ids = (state.content ?? []).map((c) => c.id);
+  if (ids.join('\n') === folders) return; // jangan mengganti pilihan yang sedang dibuka tanpa alasan
+  folders = ids.join('\n');
+  const select = $('create').folder;
+  const keep = select.value;
+  select.replaceChildren(...ids.map((id) => el('option', id, { value: id })));
+  if (ids.includes(keep)) select.value = keep;
+}
+
+let wanted = location.hash.slice(1);
+onData = (key) => {
+  if (key === 'content') renderFolders();
+  keepFocus(renderKanban);
+  if (!state.tasks) return;
+  if (wanted) { openCard(wanted); wanted = ''; }
+  else if (shown && state.tasks.find((t) => t.id === shown.id)?.status !== shown.status) openCard(shown.id, true);
+};
+window.onhashchange = () => { if (location.hash) openCard(location.hash.slice(1)); };
+
+$('create').profile.replaceChildren(...DIVISI.map((p) => el('option', p, { value: p })));
+$('create').onsubmit = async (event) => {
+  event.preventDefault();
+  const form = event.target;
+  const data = Object.fromEntries(new FormData(form));
+  if (await act(form.querySelector('button'), `Buat kartu untuk ${data.profile}? Agent langsung bekerja dan memakai kuota langganan.`, '/api/tasks', data)) {
+    form.title.value = form.body.value = '';
+  }
+};
+
+
+connect();
+</script>
+</body>
+</html>

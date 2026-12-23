@@ -48,8 +48,27 @@ test('tim', async () => {
   assert.equal(JSON.parse(r.body)[0].model, 'm');
 });
 
-test('halaman utama', async () => {
-  assert.match((await get('/')).body, /<title>/);
+test('tiga halaman dan aset bersama', async () => {
+  const home = await get('/');
+  assert.equal(home.status, 302);
+  assert.equal(home.headers.location, '/pipeline');
+  for (const p of ['/pipeline', '/kanban', '/tim']) assert.match((await get(p)).body, /<title>/, p);
+  assert.match((await get('/app.css')).headers['content-type'], /text\/css/);
+  assert.match((await get('/app.js')).headers['content-type'], /javascript/);
+  assert.equal((await get('/server.js')).status, 404);
+});
+
+test('aliran peristiwa mengirim konten, dan menolak situs lain', async () => {
+  const chunk = await new Promise((resolve, reject) => {
+    const req = http.get({ host: '127.0.0.1', port, path: '/api/events' }, (res) => {
+      assert.match(res.headers['content-type'], /text\/event-stream/);
+      let data = '';
+      res.on('data', (d) => { data += d; if (data.includes('event: content')) { req.destroy(); resolve(data); } });
+    });
+    req.on('error', reject);
+  });
+  assert.match(chunk, /event: content\ndata: \[\{/);
+  assert.equal((await get('/api/events', { 'sec-fetch-site': 'cross-site' })).status, 403);
 });
 
 test('Host atau Origin asing ditolak', async () => {
@@ -63,7 +82,7 @@ test('rute baca menolak POST', async () => {
 });
 
 test('tidak bisa dibingkai, dan API menolak permintaan dari situs lain', async () => {
-  assert.match((await get('/')).headers['content-security-policy'] ?? '', /frame-ancestors 'none'/);
+  assert.match((await get('/pipeline')).headers['content-security-policy'] ?? '', /frame-ancestors 'none'/);
   for (const site of ['cross-site', 'same-site']) assert.equal((await get('/api/team', { 'sec-fetch-site': site })).status, 403);
   for (const site of ['same-origin', 'none']) assert.equal((await get('/api/content', { 'sec-fetch-site': site })).status, 200);
 });

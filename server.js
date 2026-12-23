@@ -5,8 +5,16 @@ import path from 'node:path';
 import os from 'node:os';
 import { contentDir, listContent, readContentFile } from './lib/content.js';
 import { Conflict, PROFILES, createTask, getTask, listTasks, listTeam, runProducer, MODELS, modelCatalog, setModel } from './lib/hermes.js';
+import { createWatcher } from './lib/watch.js';
 
-const PAGE = new URL('./public/index.html', import.meta.url);
+// Daftar tetap: tidak ada path dari permintaan yang menyentuh disk
+const FILES = {
+  '/pipeline': ['pipeline.html', 'text/html'],
+  '/kanban': ['kanban.html', 'text/html'],
+  '/tim': ['tim.html', 'text/html'],
+  '/app.css': ['app.css', 'text/css'],
+  '/app.js': ['app.js', 'text/javascript'],
+};
 const MAKS_BODY = 20_000;
 
 class BadInput extends Error {}
@@ -52,6 +60,11 @@ async function write(req, url, root, run) {
 }
 
 export function createServer({ root, run, catalog = modelCatalog() }) {
+  const watcher = createWatcher({
+    content: () => listContent(root),
+    tasks: () => listTasks(run),
+    team: async () => ({ members: await listTeam(run), catalog: await catalog() }),
+  });
   return http.createServer(async (req, res) => {
     const send = (status, body, type = 'text/plain') => {
       res.writeHead(status, {
@@ -80,14 +93,34 @@ export function createServer({ root, run, catalog = modelCatalog() }) {
       if (req.method === 'POST' && bisaTulis) {
         if (!origin) return send(403, 'ditolak');
         if (req.headers['content-type'] !== 'application/json') return send(415, 'harus JSON');
-        return json(await write(req, url, root, run));
+        try {
+          return json(await write(req, url, root, run));
+        } finally {
+          watcher.poke(); // gagal pun bisa mengubah sesuatu (mis. konfigurasi dipulihkan)
+        }
       }
       if (req.method !== 'GET') return send(405, 'metode tidak didukung');
 
       if (url.pathname === '/api/tasks') return json(await listTasks(run));
       const task = /^\/api\/tasks\/(t_[0-9a-f]+)$/.exec(url.pathname);
       if (task) return json(await getTask(task[1], run));
-      if (url.pathname === '/') return send(200, await readFile(PAGE), 'text/html');
+      if (url.pathname === '/') {
+        res.writeHead(302, { location: '/pipeline' });
+        return res.end();
+      }
+      if (Object.hasOwn(FILES, url.pathname)) {
+        const [name, type] = FILES[url.pathname];
+        return send(200, await readFile(new URL(`./public/${name}`, import.meta.url)), type);
+      }
+      if (url.pathname === '/api/events') {
+        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+        res.write('retry: 3000\n\n');
+        const stop = watcher.subscribe(
+          (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
+          { team: url.searchParams.get('team') === '1' },
+        );
+        return res.on('close', stop);
+      }
       if (url.pathname === '/api/content') return send(200, JSON.stringify(await listContent(root)), 'application/json');
       if (url.pathname === '/api/models') return json(await catalog());
       if (url.pathname === '/api/team') return send(200, JSON.stringify(await listTeam(run)), 'application/json');
