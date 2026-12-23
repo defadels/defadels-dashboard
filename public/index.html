@@ -380,7 +380,7 @@ async function openCard(id) {
 }
 $('close').onclick = () => $('panel').close();
 // <dialog> tidak bisa mengembalikan fokus ke tombol yang sudah dibangun ulang
-$('panel').onclose = () => { if (document.activeElement === document.body) focusKey(trigger); trigger = undefined; };
+$('panel').onclose = () => { focusKey(trigger); trigger = undefined; };
 // Klik latar menutup panel
 $('panel').onclick = (e) => { if (e.target === $('panel') && e.clientX < $('panel').getBoundingClientRect().left) $('panel').close(); };
 
