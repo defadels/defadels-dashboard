@@ -115,9 +115,9 @@ $('panel').onclose = () => {
 $('panel').onclick = (e) => { if (e.target === $('panel') && e.clientX < $('panel').getBoundingClientRect().left) $('panel').close(); };
 
 /* ---------- data langsung ---------- */
-const state = { content: null, tasks: null, calendar: null, team: null };
+const state = { content: null, tasks: null, progress: null, calendar: null, team: null };
 let onData = () => {};
-const SUMBER = { content: 'konten', tasks: 'Kanban', calendar: 'kalender', team: 'tim' };
+const SUMBER = { content: 'konten', tasks: 'Kanban', calendar: 'kalender', progress: 'progres', team: 'tim' };
 const contentOf = (task) => state.content?.find((c) => task.workspace_path?.endsWith(`/${c.id}`));
 const tasksOf = (c) => (state.tasks ?? []).filter((t) => t.status !== 'done' && t.workspace_path?.endsWith(`/${c.id}`));
 
@@ -126,6 +126,15 @@ function badges() {
   const set = (id, n) => { $(id).textContent = n; $(id).hidden = !n; };
   set('b-waiting', (state.content ?? []).filter((c) => c.waiting).length + blocked);
   set('b-running', (state.tasks ?? []).filter((t) => t.status === 'running').length);
+}
+
+// Kabari di halaman mana pun saat pekerjaan yang tadinya berjalan berakhir
+function announce(before, after) {
+  for (const t of after) {
+    if (before?.find((b) => b.id === t.id)?.status !== 'running') continue;
+    if (t.status === 'done') toast(`Selesai: ${t.title}`);
+    if (t.status === 'blocked') toast(`Terblokir: ${t.title}`, 'error');
+  }
 }
 
 let source, retry;
@@ -141,7 +150,9 @@ function connect() {
   };
   for (const key of Object.keys(state)) {
     source.addEventListener(key, (e) => {
-      state[key] = JSON.parse(e.data);
+      const next = JSON.parse(e.data);
+      if (key === 'tasks') announce(state.tasks, next);
+      state[key] = next;
       badges();
       onData(key);
     });

@@ -8,6 +8,7 @@
 </head>
 <body>
 <main id="pipeline">
+  <section id="now" aria-label="Sedang dikerjakan"></section>
   <h1 id="headline">Memuat konten…</h1>
   <section id="waiting"></section>
   <div class="row tools">
@@ -157,8 +158,50 @@ function syncPanel() {
   $('panel').scrollTop = top;
 }
 
+/* ---------- progres tim ---------- */
+const lama = (s) => (s < 60 ? `${Math.floor(s)} dtk` : `${Math.floor(s / 60)} mnt ${String(Math.floor(s % 60)).padStart(2, '0')} dtk`);
+
+// Persen dan sisa waktu: dari tahap file (produksi), atau dari lama kerja sebelumnya (divisi lain)
+function estimate(p) {
+  const now = Date.now() / 1000;
+  const elapsed = Math.max(0, now - (p.startedAt ?? now));
+  if (!p.typical) return { elapsed, percent: p.percent, left: null };
+  const byFile = p.percent !== null;
+  const left = byFile ? p.typical * (1 - p.percent / 100) - (now - p.stepAt) : p.typical - elapsed;
+  return { elapsed, percent: byFile ? p.percent : Math.min(95, Math.round((elapsed / p.typical) * 100)), left };
+}
+
+function renderNow() {
+  $('now').replaceChildren(...(state.progress ?? []).map((p) => {
+    const card = el('article', null, { class: 'panel-card', 'data-id': p.id });
+    const title = el('p');
+    title.append(el('a', p.title, { href: `/kanban#${p.id}`, 'data-key': `now-${p.id}` }));
+    const bar = el('progress', null, { max: '100', 'aria-label': `Progres ${p.title}` });
+    const basis = p.percent !== null ? 'persen dari tahap yang filenya sudah ada' : 'persen hanya dari waktu';
+    card.append(title, el('small', `${p.assignee} sedang: ${p.step ?? 'bekerja'}`), bar, el('p', null, { class: 'eta' }),
+      el('small', p.typical ? `Perkiraan, ${basis}; acuan ${p.samples} pekerjaan sebelumnya.` : 'Belum bisa memperkirakan sisa waktu untuk pekerjaan ini.', { class: 'muted' }));
+    return card;
+  }));
+  tickNow();
+}
+
+function tickNow() {
+  for (const p of state.progress ?? []) {
+    const card = [...$('now').children].find((c) => c.dataset.id === p.id);
+    if (!card) continue;
+    const { elapsed, percent, left } = estimate(p);
+    const bar = card.querySelector('progress');
+    if (percent === null) bar.removeAttribute('value'); // bilah bergerak tanpa angka
+    else bar.value = percent;
+    const sisa = left === null ? '' : left > 0 ? ` · sisa sekitar ${lama(left)}` : ' · lebih lama dari biasanya';
+    card.querySelector('.eta').textContent = `${percent === null ? '' : `${percent}% · `}sudah ${lama(elapsed)}${sisa}`;
+  }
+}
+setInterval(tickNow, 1000);
+
 let wanted = decodeURIComponent(location.hash.slice(1));
-onData = () => {
+onData = (key) => {
+  if (key === 'progress') return keepFocus(renderNow);
   if (!state.content) return;
   keepFocus(render);
   syncPanel();

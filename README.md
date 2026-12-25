@@ -13,6 +13,7 @@ Butuh Node 22+ dan perintah `hermes` di PATH. Tanpa `npm install`.
 ## Isi
 Halaman yang diperbarui sendiri (`/pipeline`, `/kanban`, `/kalender`, `/tim`) dan saling menaut.
 
+- **Progres**: di Pipeline, tiap pekerjaan yang berjalan menampilkan tahap, persen, dan sisa waktu. Semuanya perkiraan: produksi dari file di `results/`, divisi lain dari lama pekerjaan sebelumnya.
 - **Kalender**: tampilan bulanan dari `Konten/kalender.md` (hanya baca; diubah oleh Penjadwal).
 - **Pipeline**: tahap tiap konten, yang menunggu kamu, isi file teks, tombol Jalankan produser.
 - **Kanban**: kartu per status, riwayat, log, buat kartu.

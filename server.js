@@ -7,6 +7,7 @@ import { contentDir, listContent, readContentFile } from './lib/content.js';
 import { Conflict, PROFILES, createTask, getTask, listTasks, listTeam, runProducer, MODELS, modelCatalog, setModel } from './lib/hermes.js';
 import { createWatcher } from './lib/watch.js';
 import { readCalendar } from './lib/calendar.js';
+import { readProgress } from './lib/progress.js';
 
 // Daftar tetap: tidak ada path dari permintaan yang menyentuh disk
 const FILES = {
@@ -62,10 +63,14 @@ async function write(req, url, root, run) {
 }
 
 export function createServer({ root, run, catalog = modelCatalog() }) {
+  // Satu panggilan CLI dipakai bersama pembaca kartu dan progres
+  let pending;
+  const tasks = () => (pending ??= listTasks(run).finally(() => { pending = undefined; }));
   const watcher = createWatcher({
     content: () => listContent(root),
     calendar: () => readCalendar(root),
-    tasks: () => listTasks(run),
+    tasks,
+    progress: async () => readProgress(root, await tasks()),
     team: async () => ({ members: await listTeam(run), catalog: await catalog() }),
   });
   return http.createServer(async (req, res) => {

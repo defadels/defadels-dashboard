@@ -99,6 +99,15 @@
   #toast.error { background: #a3231b; color: #fff; }
   #toast button { background: none; border-color: currentColor; }
 
+  #now { display: grid; gap: 12px; margin-bottom: 20px; }
+  #now:empty { display: none; }
+  #now p { margin: 4px 0; }
+  #now progress { appearance: none; display: block; width: 100%; height: 14px; margin: 8px 0; border: 0; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--muted) 22%, transparent); }
+  #now progress::-webkit-progress-bar { background: transparent; }
+  #now progress::-webkit-progress-value { background: var(--orange); transition: width .4s; }
+  #now progress::-moz-progress-bar { background: var(--orange); }
+  #now progress:indeterminate { background: repeating-linear-gradient(45deg, var(--orange) 0 10px, transparent 10px 20px); }
+  #now .eta { font-weight: 800; font-variant-numeric: tabular-nums; }
   .month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 12px 0 8px; }
   .dow { font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; }
   .day { min-height: 84px; padding: 6px; border-radius: 12px; background: var(--card); font-size: 12px; overflow-wrap: anywhere; }
