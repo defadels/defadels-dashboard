@@ -55,6 +55,7 @@ Satu kartu per divisi: peran, provider, model, gateway, jumlah tugas, tombol **G
 | Method | Path | Isi |
 |---|---|---|
 | GET | `/api/events` | perubahan langsung (SSE); halaman terpisah, lihat `halaman.md`. Halaman `/kalender` membaca `Konten/kalender.md` (hanya baca) lewat aliran ini |
+| | `/kantor` | kantor virtual 3D; `lib/activity.js` membaca `~/.hermes/profiles/<divisi>/state.db` (hanya baca) dan hanya meneruskan jenis kegiatan + nama file |
 | GET | `/api/content` | daftar konten + status |
 | GET | `/api/file?path=` | isi file teks di dalam `Konten/` |
 | GET | `/api/tasks`, `/api/tasks/:id` | kartu, detail, log |

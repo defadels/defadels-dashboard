@@ -52,9 +52,10 @@ test('tiga halaman dan aset bersama', async () => {
   const home = await get('/');
   assert.equal(home.status, 302);
   assert.equal(home.headers.location, '/pipeline');
-  for (const p of ['/pipeline', '/kanban', '/kalender', '/tim']) assert.match((await get(p)).body, /<title>/, p);
+  for (const p of ['/pipeline', '/kanban', '/kalender', '/kantor', '/tim']) assert.match((await get(p)).body, /<title>/, p);
   assert.match((await get('/app.css')).headers['content-type'], /text\/css/);
   assert.match((await get('/app.js')).headers['content-type'], /javascript/);
+  for (const p of ['/kantor.js', '/vendor/three.min.js']) assert.match((await get(p)).headers['content-type'], /javascript/, p);
   assert.equal((await get('/server.js')).status, 404);
 });
 

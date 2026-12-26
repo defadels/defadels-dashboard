@@ -14,6 +14,7 @@ Butuh Node 22+ dan perintah `hermes` di PATH. Tanpa `npm install`.
 Halaman yang diperbarui sendiri (`/pipeline`, `/kanban`, `/kalender`, `/tim`) dan saling menaut.
 
 - **Progres**: di Pipeline, tiap pekerjaan yang berjalan menampilkan tahap, persen, dan sisa waktu. Semuanya perkiraan: produksi dari file di `results/`, divisi lain dari lama pekerjaan sebelumnya.
+- **Kantor**: kantor virtual 3D. Karakter bergerak mengikuti kartu Kanban dan langkah terakhir di `state.db` tiap profile (dibaca saja; hanya jenis kegiatan dan nama file yang ditampilkan). 3D memakai three.js r149 di `public/vendor/`.
 - **Kalender**: tampilan bulanan dari `Konten/kalender.md` (hanya baca; diubah oleh Penjadwal).
 - **Pipeline**: tahap tiap konten, yang menunggu kamu, isi file teks, tombol Jalankan produser.
 - **Kanban**: kartu per status, riwayat, log, buat kartu.

@@ -8,6 +8,7 @@ import { Conflict, PROFILES, createTask, getTask, listTasks, listTeam, runProduc
 import { createWatcher } from './lib/watch.js';
 import { readCalendar } from './lib/calendar.js';
 import { readProgress } from './lib/progress.js';
+import { readActivity } from './lib/activity.js';
 
 // Daftar tetap: tidak ada path dari permintaan yang menyentuh disk
 const FILES = {
@@ -15,6 +16,9 @@ const FILES = {
   '/kanban': ['kanban.html', 'text/html'],
   '/tim': ['tim.html', 'text/html'],
   '/kalender': ['kalender.html', 'text/html'],
+  '/kantor': ['kantor.html', 'text/html'],
+  '/kantor.js': ['kantor.js', 'text/javascript'],
+  '/vendor/three.min.js': ['vendor/three.min.js', 'text/javascript'],
   '/app.css': ['app.css', 'text/css'],
   '/app.js': ['app.js', 'text/javascript'],
 };
@@ -62,7 +66,7 @@ async function write(req, url, root, run) {
   return createTask({ title, body, profile: data.profile, dir: await folderOf(root, data.folder) }, run);
 }
 
-export function createServer({ root, run, catalog = modelCatalog() }) {
+export function createServer({ root, run, catalog = modelCatalog(), profiles = path.join(os.homedir(), '.hermes', 'profiles') }) {
   // Satu panggilan CLI dipakai bersama pembaca kartu dan progres
   let pending;
   const tasks = () => (pending ??= listTasks(run).finally(() => { pending = undefined; }));
@@ -71,6 +75,7 @@ export function createServer({ root, run, catalog = modelCatalog() }) {
     calendar: () => readCalendar(root),
     tasks,
     progress: async () => readProgress(root, await tasks()),
+    activity: () => readActivity(profiles),
     team: async () => ({ members: await listTeam(run), catalog: await catalog() }),
   });
   return http.createServer(async (req, res) => {

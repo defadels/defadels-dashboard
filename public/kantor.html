@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kantor · defadels</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main id="kantor">
+  <h1 class="sr">Kantor virtual</h1>
+  <canvas id="view" aria-label="Kantor virtual 3D; kegiatan tiap karyawan ada di tombol bawah"></canvas>
+  <div id="labels" aria-hidden="true"></div>
+  <div class="k-bar top">
+    <button id="all" type="button">Lihat semua</button>
+    <button id="night" type="button" aria-pressed="false">Malam</button>
+  </div>
+  <aside id="log" hidden aria-label="Langkah terakhir"></aside>
+  <div class="k-bar bottom" id="cards"></div>
+</main>
+<script src="/app.js"></script>
+<script src="/vendor/three.min.js"></script>
+<script src="/kantor.js" type="module"></script>
+</body>
+</html>
