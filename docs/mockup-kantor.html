@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup kantor virtual defadels</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: #10141f; color: #eef1f8; font: 14px/1.45 system-ui, sans-serif; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  h1 { font-size: 18px; margin: 0 auto 0 0; }
+  button { font: inherit; color: inherit; background: #1b2232; border: 0; border-radius: 99px; padding: 7px 14px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #f26a1f; color: #16100c; font-weight: 700; }
+  button:focus-visible, canvas:focus-visible { outline: 2px solid #f26a1f; outline-offset: 2px; }
+  .demo { background: #3a2a14; color: #ffcf8a; padding: 3px 10px; border-radius: 99px; font-size: 12px; }
+  canvas { display: block; width: 100%; height: auto; margin: 12px 0; border-radius: 16px; cursor: pointer; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+  .card { background: #1b2232; border-radius: 12px; padding: 10px; border: 2px solid transparent; text-align: left; border-radius: 12px; }
+  .card.on { border-color: #f26a1f; }
+  .card small { display: block; color: #9aa4ba; }
+  ol { margin: 12px 0 0; padding-left: 18px; color: #9aa4ba; max-height: 110px; overflow: auto; }
+</style>
+</head>
+<body>
+<div class="row">
+  <h1>Kantor defadels</h1>
+  <span class="demo">Contoh: kegiatannya dikarang</span>
+  <div class="row" role="group" aria-label="Gaya">
+    <button data-style="pixel" aria-pressed="true">A. Game pixel</button>
+    <button data-style="iso" aria-pressed="false">B. Isometrik 3D</button>
+    <button data-style="flat" aria-pressed="false">C. Kartun bilik</button>
+  </div>
+</div>
+<canvas id="c" tabindex="0" aria-label="Animasi kantor virtual; rincian tiap karyawan ada di kartu di bawah"></canvas>
+<div class="cards" id="cards"></div>
+<ol id="feed" reversed aria-label="Aktivitas terbaru"></ol>
+<script>
+const W = 960, H = 540;
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const AG = [
+  { id: 'produser', shirt: '#f26a1f', hair: '#2b1d16', desk: [480, 190] },
+  { id: 'penjadwal', shirt: '#4aa3ff', hair: '#5a3418', desk: [200, 250] },
+  { id: 'copywriter', shirt: '#b57bff', hair: '#141414', desk: [200, 430] },
+  { id: 'factchecker', shirt: '#35c48b', hair: '#8a5a22', desk: [480, 430] },
+  { id: 'produksi', shirt: '#ff5d7a', hair: '#1f2a44', desk: [760, 430] },
+];
+const PANTRY = [790, 190];
+AG.forEach((a, i) => Object.assign(a, { x: a.desk[0], y: a.desk[1] + 30, to: [a.desk[0], a.desk[1] + 30], state: 'santai', doing: 'Menunggu tugas', pct: null, phase: i * 1.7 }));
+const by = Object.fromEntries(AG.map((a) => [a.id, a]));
+let style = 'pixel', picked = 'produser', t = 0;
+
+/* ---------- skenario contoh ---------- */
+const at = (a, p) => { a.to = p; };
+const home = (a) => at(a, [a.desk[0], a.desk[1] + 30]);
+const rest = (a, i = 0) => at(a, [PANTRY[0] - 150 + i * 62, PANTRY[1] + 45 + (i % 2) * 42]);
+function set(id, state, doing, pct = null) {
+  const a = by[id];
+  Object.assign(a, { state, doing, pct });
+  if (state === 'santai') rest(a, AG.indexOf(a)); else if (state !== 'antar') home(a);
+  if (state !== 'santai') log(`${id}: ${doing}`);
+  cards();
+}
+const give = (from, to, what) => { const a = by[from]; Object.assign(a, { state: 'antar', doing: `Mengantar ${what} ke ${to}`, pct: null }); at(a, [by[to].desk[0] + 55, by[to].desk[1] + 30]); log(`${from}: ${a.doing}`); cards(); };
+const STEPS = [
+  () => { AG.forEach((a) => set(a.id, 'santai', 'Menunggu tugas')); set('penjadwal', 'kerja', 'Menulis brief.md'); },
+  () => give('penjadwal', 'copywriter', 'brief'),
+  () => { set('penjadwal', 'santai', 'Menunggu tugas'); set('copywriter', 'kerja', 'Menulis script.md'); },
+  () => give('copywriter', 'factchecker', 'naskah'),
+  () => { set('copywriter', 'santai', 'Menunggu tugas'); set('factchecker', 'kerja', 'Mencari sumber di web'); },
+  () => { set('factchecker', 'blokir', 'Menunggu rekaman dari kamu'); set('produser', 'kerja', 'Memeriksa gerbang aset'); },
+  () => { set('factchecker', 'santai', 'Menunggu tugas'); give('produser', 'produksi', 'tugas'); },
+  () => { set('produser', 'kerja', 'Memantau produksi'); set('produksi', 'kerja', 'Merender video', 18); },
+  () => set('produksi', 'kerja', 'Merender video', 57),
+  () => set('produksi', 'kerja', 'Membuat cover', 91),
+  () => { set('produksi', 'santai', 'Selesai'); set('produser', 'kerja', 'Melapor: video siap'); },
+];
+let step = 0;
+function next() { STEPS[step++ % STEPS.length](); }
+
+function log(text) {
+  const f = document.getElementById('feed');
+  const li = document.createElement('li');
+  li.textContent = `${new Date().toLocaleTimeString('id-ID')} ${text}`;
+  f.prepend(li);
+  while (f.children.length > 20) f.lastChild.remove();
+}
+function cards() {
+  const box = document.getElementById('cards');
+  if (!box.children.length) {
+    for (const a of AG) {
+      const b = document.createElement('button');
+      b.className = 'card'; b.dataset.id = a.id;
+      b.onclick = () => { picked = a.id; cards(); };
+      box.append(b);
+    }
+  }
+  for (const b of box.children) {
+    const a = by[b.dataset.id];
+    b.classList.toggle('on', a.id === picked);
+    b.replaceChildren(Object.assign(document.createElement('strong'), { textContent: a.id }),
+      Object.assign(document.createElement('small'), { textContent: `${a.doing}${a.pct === null ? '' : ` · ${a.pct}%`}` }));
+  }
+}
+
+/* ---------- alat gambar ---------- */
+const box = (x, y, w, h, c, r = 0) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+const poly = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.fill(); };
+const dot = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+const text = (s, x, y, c = '#fff', size = 13, weight = 600) => { g.fillStyle = c; g.font = `${weight} ${size}px system-ui`; g.textAlign = 'center'; g.fillText(s, x, y); };
+const walking = (a) => Math.hypot(a.to[0] - a.x, a.to[1] - a.y) > 2;
+function tag(a, x, y) {
+  g.font = '700 13px system-ui';
+  const w = g.measureText(a.id).width + 16;
+  box(x - w / 2, y, w, 19, a.id === picked ? '#f26a1f' : 'rgba(10,14,24,.75)', 9);
+  text(a.id, x, y + 14, a.id === picked ? '#16100c' : '#fff');
+}
+function bubble(a, x, y) {
+  if (a.state === 'santai' && a.id !== picked) return;
+  const s = a.state === 'blokir' ? `! ${a.doing}` : a.doing;
+  g.font = '600 13px system-ui';
+  const w = g.measureText(s).width + 20;
+  x = Math.min(W - w / 2 - 6, Math.max(w / 2 + 6, x));
+  const h = a.pct === null ? 26 : 36, bg = a.state === 'blokir' ? '#ffd35c' : '#fff';
+  box(x - w / 2, y - h, w, h, bg, style === 'pixel' ? 0 : 10);
+  poly([[x - 5, y], [x + 5, y], [x, y + 7]], bg);
+  text(s, x, y - h + 18, '#1b2232');
+  if (a.pct !== null) { box(x - w / 2 + 10, y - 11, w - 20, 5, '#d8dbe4', 3); box(x - w / 2 + 10, y - 11, (w - 20) * a.pct / 100, 5, '#f26a1f', 3); }
+}
+
+/* ---------- A: pixel ---------- */
+function person(a, x, y, s, sit) {
+  const bob = walking(a) ? Math.abs(Math.sin(t * 10)) * 4 : Math.sin(t * 2 + a.phase) * 1.2;
+  const P = (px, py, w, h, c) => box(Math.round(x + px * s), Math.round(y + py * s - bob), w * s, h * s, c);
+  const swing = walking(a) ? Math.sin(t * 10) * 2 : 0;
+  if (!sit) { P(-5, -8 + swing / 2, 4, 8, '#2c3350'); P(1, -8 - swing / 2, 4, 8, '#2c3350'); }
+  P(-7, -21, 14, 14, a.shirt);
+  const type = a.state === 'kerja' && !walking(a) ? Math.sin(t * 18 + a.phase) * 1.5 : 0;
+  P(-10, -19 + type, 3, 9, '#f1c7a0'); P(7, -19 - type, 3, 9, '#f1c7a0');
+  P(-7, -34, 14, 13, '#f1c7a0'); P(-8, -37, 16, 6, a.hair); P(-8, -34, 3, 8, a.hair);
+  if (!sit) { P(-3, -29, 2, 2, '#1b2232'); P(2, -29, 2, 2, '#1b2232'); }
+}
+function desk(a) {
+  const [x, y] = a.desk, on = a.state === 'kerja';
+  box(x - 52, y - 6, 104, 26, '#a8713f'); box(x - 52, y + 20, 104, 8, '#7c5029');
+  box(x - 24, y - 40, 48, 32, '#20263a'); box(x - 20, y - 36, 40, 24, on ? '#7fe3ff' : '#38405a');
+  if (on) for (let i = 0; i < 4; i++) box(x - 16, y - 32 + i * 5, 8 + ((Math.floor(t * 6) + i * 3) % 5) * 5, 2, '#13506a');
+  box(x - 4, y - 8, 8, 4, '#20263a');
+}
+function plant(x, y) { box(x - 9, y, 18, 16, '#b5562f'); for (const [dx, dy] of [[-10, -10], [0, -18], [10, -9], [0, -6]]) box(x + dx - 7, y + dy - 7, 14, 14, '#2f9e5f'); }
+function pixel() {
+  for (let y = 0; y < H; y += 30) for (let x = 0; x < W; x += 30) box(x, y, 30, 30, ((x + y) / 30) % 2 ? '#3a4162' : '#363d5c');
+  box(0, 0, W, 110, '#242b45'); box(0, 104, W, 8, '#171c30');
+  for (const x of [70, 250, 610]) { box(x, 22, 120, 62, '#0e1426'); box(x + 6, 28, 108, 50, '#1d3a6b'); for (let i = 0; i < 6; i++) box(x + 14 + i * 17, 56 - (i * 7) % 22, 11, 22 + (i * 7) % 22, '#0e1426'); box(x + 58, 22, 4, 62, '#0e1426'); }
+  box(405, 24, 150, 56, '#f26a1f'); text('</> defadels', 480, 59, '#16100c', 20, 800);
+  box(770, 130, 150, 40, '#59607f'); box(790, 112, 34, 30, '#c9ced9'); box(800, 124, 14, 12, '#20263a'); text('PANTRY', 870, 155, '#fff', 13, 800);
+  if (Math.sin(t * 3) > 0) box(804, 102, 4, 8, '#ffffff88');
+  plant(40, 130); plant(930, 500); plant(640, 140);
+  // Urut kedalaman: yang lebih bawah digambar belakangan, jadi meja tidak menutupi orang di depannya
+  AG.flatMap((a) => [
+    { d: a.desk[1] + 28, draw: () => desk(a) },
+    { d: a.y + 36, draw: () => person(a, a.x, a.y + 36, 2, !walking(a) && (a.state === 'kerja' || a.state === 'blokir')) },
+  ]).sort((p, q) => p.d - q.d).forEach((o) => o.draw());
+  for (const a of AG) { tag(a, a.x, a.y + 42); bubble(a, a.x, a.y - 52); }
+}
+
+/* ---------- B: isometrik ---------- */
+const iso = (x, y) => [480 + (x - 480) * .82 - (y - 310) * .55, 300 + (x - 480) * .30 + (y - 310) * .62];
+function cube(cx, cy, w, d, h, top, left, right, lift = 0) {
+  const p = (dx, dy, z) => { const [x, y] = iso(cx + dx, cy + dy); return [x, y - z - lift]; };
+  const l = -w / 2, r = w / 2, b = -d / 2, f = d / 2;
+  poly([p(l, f, 0), p(r, f, 0), p(r, f, h), p(l, f, h)], left);
+  poly([p(r, f, 0), p(r, b, 0), p(r, b, h), p(r, f, h)], right);
+  poly([p(l, b, h), p(r, b, h), p(r, f, h), p(l, f, h)], top);
+}
+function isometric() {
+  box(0, 0, W, H, '#161c2e');
+  poly([iso(60, 90), iso(900, 90), iso(900, 530), iso(60, 530)], '#2b3352');
+  for (let x = 60; x <= 900; x += 70) poly([iso(x, 90), iso(x + 2, 90), iso(x + 2, 530), iso(x, 530)], '#333c60');
+  const wall = (p, q, c) => poly([iso(...p), iso(...q), [iso(...q)[0], iso(...q)[1] - 90], [iso(...p)[0], iso(...p)[1] - 90]], c);
+  wall([60, 90], [900, 90], '#1f2742'); wall([60, 90], [60, 530], '#252e4d');
+  const [sx, sy] = iso(480, 90); box(sx - 72, sy - 76, 144, 44, '#f26a1f', 8); text('</> defadels', sx, sy - 48, '#16100c', 18, 800);
+  cube(820, 150, 120, 50, 36, '#8a91ad', '#565d7c', '#454b66'); cube(800, 145, 30, 24, 26, '#dfe3ee', '#aab0c4', '#8d93a8', 36);
+  const things = AG.flatMap((a) => [
+    { d: a.desk[0] * .3 + a.desk[1] * .62, draw: () => {
+      const [x, y] = a.desk;
+      cube(x, y, 110, 46, 30, '#c98a52', '#8c5a31', '#764a27');
+      cube(x, y - 8, 46, 8, 30, a.state === 'kerja' ? `hsl(192 90% ${62 + Math.sin(t * 8) * 8}%)` : '#3b435e', '#1d2336', '#161b2b', 32);
+    } },
+    { d: a.x * .3 + a.y * .62, draw: () => {
+      const bob = walking(a) ? Math.abs(Math.sin(t * 10)) * 5 : Math.sin(t * 2 + a.phase) * 1.5;
+      const [x, y] = iso(a.x, a.y);
+      g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x, y, 18, 8, 0, 0, 7); g.fill();
+      cube(a.x, a.y, 24, 18, 34, a.shirt, a.shirt, '#00000055', bob);
+      cube(a.x, a.y, 24, 18, 34, a.shirt, a.shirt, a.shirt, bob);
+      cube(a.x, a.y, 22, 18, 20, '#f6d3b0', '#f1c7a0', '#d9ac86', 34 + bob);
+      cube(a.x, a.y, 24, 20, 8, a.hair, a.hair, a.hair, 52 + bob);
+    } },
+  ]);
+  things.sort((p, q) => p.d - q.d).forEach((o) => o.draw());
+  for (const a of AG) { const [x, y] = iso(a.x, a.y); tag(a, x, y + 10); bubble(a, x, y - 78); }
+}
+
+/* ---------- C: kartun bilik ---------- */
+function flat() {
+  box(0, 0, W, H, '#10141f');
+  AG.forEach((a, i) => {
+    const col = i < 3 ? i : i - 3, x = (i < 3 ? 20 : 180) + col * 312, y = i < 3 ? 18 : 282;
+    const w = 296, h = 246, cx = x + 148, fy = y + 200;
+    box(x, y, w, h, a.state === 'kerja' ? '#2e3a66' : a.state === 'blokir' ? '#5a4a1e' : '#232a42', 22);
+    box(x, fy, w, 46, '#1a2034', [0, 0, 22, 22]);
+    box(x + 20, y + 22, 66, 52, '#0e1426', 8); dot(x + 68, y + 38, 8, '#ffe9a8');
+    box(x + w - 70, y + 26, 46, 6, '#59607f', 3); box(x + w - 62, y + 12, 10, 14, a.shirt, 3);
+    const rest = a.state === 'santai', walk = a.state === 'antar';
+    const px = walk ? cx + Math.sin(t * 2) * 80 : cx + (rest ? -40 : 0);
+    const bob = Math.sin(t * (walk ? 10 : 2) + a.phase) * (walk ? 4 : 2);
+    const py = y + (rest || walk ? 130 : 142) + bob;
+    if (rest || walk) { box(px - 18, py + 40, 13, 34, '#3a4368', 6); box(px + 5, py + 40, 13, 34, '#3a4368', 6); }
+    box(px - 30, py - 4, 60, 62, a.shirt, 24);
+    dot(px, py - 30, 29, '#f4cca6');
+    g.fillStyle = a.hair; g.beginPath(); g.arc(px, py - 36, 30, Math.PI * .95, Math.PI * 2.05); g.fill();
+    const blink = (t + a.phase) % 3.4 < .12 ? 1 : 4;
+    box(px - 13, py - 32, 6, blink, '#1b2232', 2); box(px + 7, py - 32, 6, blink, '#1b2232', 2);
+    g.strokeStyle = '#8a3b2a'; g.lineWidth = 2.5; g.beginPath(); g.arc(px, py - 20, 7, a.state === 'blokir' ? Math.PI * 1.1 : .15, a.state === 'blokir' ? Math.PI * 1.9 : Math.PI - .15); g.stroke();
+    if (rest) { box(px + 30, py + 8, 18, 20, '#fff', 4); dot(px + 39, py - 4 + Math.sin(t * 4) * 3, 4, '#ffffff66'); }
+    if (walk) box(px + 26, py + 6, 26, 32, '#fff', 4);
+    if (!rest && !walk) {
+      box(cx - 90, fy - 26, 180, 14, '#c98a52', 6); box(cx - 78, fy - 12, 8, 30, '#8c5a31'); box(cx + 70, fy - 12, 8, 30, '#8c5a31');
+      box(cx - 40, fy - 62, 80, 38, '#c9ced9', 6); dot(cx, fy - 43, 6, '#f26a1f');
+      const k = a.state === 'kerja' ? Math.sin(t * 16) * 4 : 0;
+      dot(cx - 52, fy - 30 + k, 9, '#f4cca6'); dot(cx + 52, fy - 30 - k, 9, '#f4cca6');
+    }
+    tag(a, cx, y + h - 27);
+    bubble(a, cx, y + 40);
+  });
+}
+
+/* ---------- putar ---------- */
+const DRAW = { pixel, iso: isometric, flat };
+let last = 0;
+function frame(ms) {
+  const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; t += dt;
+  for (const a of AG) {
+    const dx = a.to[0] - a.x, dy = a.to[1] - a.y, d = Math.hypot(dx, dy), s = 190 * dt;
+    if (d <= s) [a.x, a.y] = a.to; else { a.x += dx / d * s; a.y += dy / d * s; }
+  }
+  const r = Math.min(2, devicePixelRatio || 1);
+  if (cv.width !== W * r) { cv.width = W * r; cv.height = H * r; }
+  g.setTransform(r, 0, 0, r, 0, 0);
+  DRAW[style]();
+  requestAnimationFrame(frame);
+}
+cv.onclick = (e) => {
+  const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H;
+  const pos = (a) => style === 'iso' ? iso(a.x, a.y) : style === 'flat' ? (() => { const i = AG.indexOf(a); return [(i < 3 ? 168 : 328) + (i % 3) * 312, i < 3 ? 141 : 405]; })() : [a.x, a.y];
+  const near = AG.map((a) => { const [px, py] = pos(a); return [Math.hypot(px - x, py - y), a.id]; }).sort((p, q) => p[0] - q[0])[0];
+  if (near[0] < (style === 'flat' ? 150 : 70)) { picked = near[1]; cards(); }
+};
+for (const b of document.querySelectorAll('[data-style]')) {
+  b.onclick = () => { style = b.dataset.style; document.querySelectorAll('[data-style]').forEach((o) => o.setAttribute('aria-pressed', o === b)); };
+}
+cards(); next(); setInterval(next, 3500); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
