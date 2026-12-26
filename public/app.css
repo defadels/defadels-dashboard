@@ -134,6 +134,10 @@
   .day { min-height: 84px; padding: 6px; border-radius: 12px; background: var(--card); font-size: 12px; overflow-wrap: anywhere; }
   .day.today { outline: 2px solid var(--orange); }
   .event { display: block; margin-top: 4px; padding: 3px 6px; border-radius: 8px; background: var(--orange); color: var(--on-orange); font-weight: 700; text-decoration: none; }
+  .event small { display: block; color: inherit; font-weight: 500; }
+  .event.tayang { background: var(--ok); color: var(--bg); }
+  .event.dijadwalkan { background: var(--ink); color: var(--bg); }
+  .event.dilewati { background: color-mix(in srgb, var(--muted) 25%, transparent); color: var(--muted); }
   #month-name { min-width: 180px; margin: 0; text-align: center; }
   @media (max-width: 560px) { .month { display: none; } }
   @media (max-width: 560px) { #q { width: 100%; margin: 0; } .step { font-size: 10px; } }

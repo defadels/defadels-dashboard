@@ -47,3 +47,26 @@ test('tanggal yang tidak ada di kalender dunia tidak diterima', async () => {
   await tulis('| Tanggal | Format | Tema / Judul | Status |\n|---|---|---|---|\n| 31 Februari 2026 | R | x | script |\n');
   assert.equal((await readCalendar(root)).entries[0].iso, null);
 });
+
+const SLOT = `| No | Tanggal tayang | Pilar | Tema / Judul | Status | Catatan |
+|---|---|---|---|---|---|
+| 1 | Sabtu, 26 Desember 2026 | Buku | psychology of money 2 (Morgan Housel) | tayang | a |
+| 4 | Kamis, 31 Desember 2026 | Teknologi | Usulan: bug komputer pertama, kisah ngengat | siap-rekam | b |
+| 2 | Senin, 28 Desember 2026 | belum ditentukan | DILEWATI | dilewati | c |
+
+| No | Brief siap | Naskah selesai | Aktual |
+|---|---|---|---|
+| 1 | selesai | selesai | tayang |
+`;
+
+test('format bernomor: kolom dibaca dari judulnya, tabel tenggat tidak dianggap jadwal', async () => {
+  await folder('30 Januari 2026/psychology of money 2');
+  await folder('31 Desember 2026/bug komputer pertama');
+  await tulis(SLOT);
+  const { entries, unlisted } = await readCalendar(root);
+  assert.deepEqual(entries.map((e) => [e.iso, e.format, e.status]), [
+    ['2026-12-26', 'Buku', 'tayang'], ['2026-12-31', 'Teknologi', 'siap-rekam'], ['2026-12-28', 'belum ditentukan', 'dilewati'],
+  ]);
+  assert.deepEqual(entries.map((e) => e.contentId), ['30 Januari 2026/psychology of money 2', '31 Desember 2026/bug komputer pertama', null]);
+  assert.deepEqual(unlisted, []);
+});

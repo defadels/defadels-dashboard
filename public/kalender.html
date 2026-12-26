@@ -48,7 +48,11 @@ function renderMonth() {
     const iso = `${shown.getFullYear()}-${pad(shown.getMonth() + 1)}-${pad(day)}`;
     const cell = el('div', String(day), { class: iso === isoOf(new Date()) ? 'day today' : 'day' });
     entries.forEach((e, i) => {
-      if (e.iso === iso) cell.append(linkTo(e, e.title, { class: 'event', title: e.status, 'data-key': `day-${i}` }));
+      if (e.iso !== iso) return;
+      const name = e.title.replace(/^usulan:\s*/i, '').replace(/\s*\([^)]*\)$/, ''); // ringkas; judul lengkap ada di daftar
+      const event = linkTo(e, name, { class: `event ${e.status}`, title: e.title, 'data-key': `day-${i}` });
+      event.append(el('small', e.status));
+      cell.append(event);
     });
     cells.push(cell);
   }
@@ -61,7 +65,7 @@ function renderList() {
     const card = el('article', null, { class: 'panel-card' });
     const title = el('p');
     title.append(linkTo(e, e.title || 'Tanpa judul', { 'data-key': `list-${i}` }));
-    card.append(title, el('small', `${e.date} · ${e.format}`), el('p', e.status, { class: e.status === 'tayang' ? 'ok' : 'wait' }), el('p', e.note, { class: 'muted' }));
+    card.append(title, el('small', `${e.date} · ${e.format}`), el('p', e.status, { class: { tayang: 'ok', dilewati: 'muted' }[e.status] ?? 'wait' }), el('p', e.note, { class: 'muted' }));
     return card;
   }));
   if (!entries.length) {
