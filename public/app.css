@@ -116,6 +116,7 @@
   .lb .nm { background: rgba(14, 18, 30, .72); padding: 1px 9px; border-radius: 8px; font-weight: 800; }
   .lb .bb { background: #fff; color: #1b2232; padding: 4px 11px; border-radius: 12px; font-weight: 700; }
   .lb .bb.blokir { background: #ffd35c; }
+  .lb .bb.santai { background: rgba(255, 255, 255, .72); font-weight: 600; font-size: 12px; }
   .lb .bb i { display: block; height: 6px; margin-top: 4px; border-radius: 9px; background: #dde1ea; overflow: hidden; }
   .lb .bb b { display: block; height: 100%; background: #f26a1f; }
   .k-bar { position: absolute; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }

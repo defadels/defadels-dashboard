@@ -17,10 +17,12 @@ const scene = new T.Scene();
 const cam = new T.PerspectiveCamera(38, 1, .1, 300);
 const sky = new T.HemisphereLight(0xffffff, 0x6a7a55, .75);
 const sun = new T.DirectionalLight(0xfff1d6, .85);
-sun.position.set(14, 30, 18);
+sun.position.set(14, 30, 26);
+sun.target.position.set(0, 0, 8);
+scene.add(sun.target);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 24, bottom: -24, far: 90 });
+Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, far: 110 });
 sun.shadow.bias = -.0005;
 scene.add(sky, sun);
 
@@ -63,14 +65,16 @@ const sign = (text, bg, fg, w = 4, h = 1, size = 64) => paint(w * 128, h * 128, 
 });
 
 /* ---------- ruangan ---------- */
-box(60, 1, 44, '#5cb85c', 0, -.75, 0); // rumput
+box(60, 1, 66, '#5cb85c', 0, -.75, 9); // rumput
 box(42, .5, 28, '#d9c39a', 0, -.25, 0); // lantai
 const stud = new T.CylinderGeometry(.22, .22, .12, 12);
-const studs = new T.InstancedMesh(stud, mat('#4fa84f'), 400);
-for (let i = 0, n = 0; i < 29; i++) for (let j = 0; j < 21; j++) {
-  const x = -29 + i * 2.07, z = -21 + j * 2.1;
-  if ((Math.abs(x) > 22 || Math.abs(z) > 15) && n < 400) studs.setMatrixAt(n++, new T.Matrix4().setPosition(x, -.2, z)), studs.count = n;
+const studs = new T.InstancedMesh(stud, mat('#4fa84f'), 600);
+let jumlah = 0;
+for (let i = 0; i < 29; i++) for (let j = 0; j < 31; j++) {
+  const x = -29 + i * 2.07, z = -23 + j * 2.1;
+  if ((Math.abs(x) > 22 || z < -15 || z > 31) && jumlah < 600) studs.setMatrixAt(jumlah++, new T.Matrix4().setPosition(x, -.2, z));
 }
+studs.count = jumlah;
 studs.receiveShadow = true; scene.add(studs);
 for (let i = -10; i <= 10; i++) box(.05, .02, 28, '#c9b084', i * 2, .01, 0);
 box(42, 7, .6, '#f4f1ea', 0, 3.5, -14); box(.6, 7, 28, '#e8e3d8', -21, 3.5, 0);
@@ -105,6 +109,39 @@ const board = paint(640, 360, (g, W, H) => {
 });
 box(5.4, 3.2, .2, '#aab0c4', -6.5, 3, -13.6); flat(board, 5, 2.9, -6.5, 3, -13.45);
 
+/* ---------- sayap istirahat ---------- */
+box(42, .5, 16, '#d9c39a', 0, -.25, 22);
+box(.6, 3, 16, '#e8e3d8', -21, 1.5, 22);
+for (const x of [-10.5, 0, 10.5]) { box(.4, 1.5, 13, '#f4f1ea', x, .75, 22); box(.55, .18, 13, '#f26a1f', x, 1.55, 22); }
+for (const [x, c, nama] of [[-15.75, '#4b3a86', 'RUANG GAME'], [-5.25, '#2f7fae', 'PING PONG'], [5.25, '#3f4a7c', 'KAMAR TIDUR'], [15.75, '#4d5560', 'GYM']]) {
+  box(10, .06, 13.6, c, x, .035, 22);
+  box(.18, .7, .18, '#3a3f4d', x, .35, 29.3);
+  flat(sign(nama, '#1b2232', '#ffffff', 5, 1, 58), 4.4, .9, x, .95, 29.42);
+}
+// Ruang game: TV, bantal duduk, mesin arcade
+const tvScreen = Object.assign(document.createElement('canvas'), { width: 256, height: 144 });
+const tvTex = new T.CanvasTexture(tvScreen); tvTex.encoding = T.sRGBEncoding;
+box(.5, 1, 3, '#2b2f3a', -20, .5, 21); box(.25, 3, 5.2, '#14161f', -20.2, 2.6, 21); flat(tvTex, 4.8, 2.6, -20.05, 2.6, 21).rotation.y = Math.PI / 2;
+for (const [z, c] of [[19, '#f26a1f'], [23, '#35c48b']]) { cyl(1.1, 1.25, .55, c, -15.6, .3, z); box(.5, 1.1, 1.7, c, -14.9, .9, z); }
+box(1.3, 3.2, 1.5, '#a56bff', -11.6, 1.6, 26); box(.12, .9, 1.1, mat('#7fe3ff'), -12.28, 2.45, 26); box(.6, .2, 1.4, '#1b2232', -12.4, 1.6, 26); box(.14, .4, 1.3, '#ffd35c', -12.28, 3.3, 26);
+// Ping pong
+box(6, .2, 3.4, '#1f8f5f', -5.25, 1.75, 20.5); box(6.05, .02, .08, '#ffffff', -5.25, 1.87, 20.5); box(.1, .5, 3.6, '#ffffff', -5.25, 2.1, 20.5);
+for (const dx of [-2.6, 2.6]) for (const dz of [-1.4, 1.4]) box(.2, 1.65, .2, '#2b2f3a', -5.25 + dx, .83, 20.5 + dz);
+const ball = mesh(new T.SphereGeometry(.16, 12, 10), '#ffffff', -5.25, 2.4, 20.5);
+// Kamar tidur
+for (const x of [2.4, 7.6]) {
+  box(2.4, .7, 5, '#8c5a31', x, .4, 21.4); box(2.2, .3, 4.8, '#f4f1ea', x, .9, 21.4); box(1.7, .3, 1, '#ffffff', x, 1.15, 19.7);
+  box(2.6, 1.8, .25, '#8c5a31', x, .9, 18.8); box(1, 1, 1, '#c98a52', x - 1.9 + (x > 5 ? 3.8 : 0), .5, 19.3);
+}
+// Gym
+box(2.2, .45, 4.4, '#20263a', 13.6, .25, 21); box(1.7, .06, 3.8, '#3a3f4d', 13.6, .5, 21);
+for (const dx of [-1, 1]) box(.15, 2.2, .15, '#aab0c4', 13.6 + dx, 1.4, 23); box(2.2, .5, .3, '#f26a1f', 13.6, 2.5, 23.1);
+for (let i = 0; i < 3; i++) { cyl(.45, .45, .3, '#14161f', 19.6, .5 + i * .1, 18 + i * 1.3).rotation.z = Math.PI / 2; }
+box(2, .5, 3.2, '#e5484d', 17.8, .28, 26);
+// Kursi baca di dekat rak, kursi taman di pintu sayap
+box(1.6, .6, 1.5, '#3b82f6', -16, .55, 1.7); box(1.6, 1.6, .35, '#2f66c4', -16, 1.6, .95);
+plant(-9, 28, .8); plant(9.3, 28, .8); plant(-20, 29, 1.1); plant(20, 29, 1.1);
+
 /* ---------- meja ---------- */
 const AG = [
   { id: 'produser', shirt: '#f26a1f', pants: '#1b2232', hair: '#2b1d16', desk: [0, -6] },
@@ -138,6 +175,17 @@ function screenDraw(a, t) {
   if (a.state === 'blokir') { g.fillStyle = '#ffd35c'; g.font = '800 80px system-ui'; g.textAlign = 'center'; g.fillText('!', 96, 90); }
   a.tex.needsUpdate = true;
 }
+// TV ruang game: menyala hanya kalau ada yang main
+function tvDraw(on, t) {
+  const g = tvScreen.getContext('2d');
+  g.fillStyle = on ? '#101a3c' : '#0b0d14'; g.fillRect(0, 0, 256, 144);
+  if (on) {
+    g.fillStyle = '#35c48b'; g.fillRect(0, 118, 256, 26);
+    g.fillStyle = '#f26a1f'; g.fillRect((t * 70) % 280 - 20, 94 - Math.abs(Math.sin(t * 4)) * 40, 20, 24);
+    g.fillStyle = '#ffd35c'; for (let i = 0; i < 4; i++) g.fillRect(256 - ((t * 90 + i * 70) % 290), 60, 14, 14);
+  }
+  tvTex.needsUpdate = true;
+}
 
 /* ---------- karakter balok ---------- */
 const face = (mood) => paint(256, 256, (g) => {
@@ -170,44 +218,81 @@ for (const [i, a] of AG.entries()) {
   const armL = limb(body, -.9, 2.58, .46, 1.05, .6, a.shirt, SKIN), armR = limb(body, .9, 2.58, .46, 1.05, .6, a.shirt, SKIN);
   const legL = limb(body, -.34, 1.28, .62, 1.28, .68, a.pants), legR = limb(body, .34, 1.28, .62, 1.28, .68, a.pants);
   const paper = box(.8, 1, .08, '#ffffff', 0, 1.8, .75, body);
+  // Barang yang dipegang saat istirahat
+  const props = {
+    kopi: [cyl(.2, .17, .4, '#ffffff', 0, -1.3, .42, armR)],
+    pingpong: [cyl(.34, .34, .08, '#e5484d', 0, -1.5, .3, armR), box(.14, .4, .1, '#8c5a31', 0, -1.2, .3, armR)],
+    angkat: [armL, armR].flatMap((arm) => [box(1.1, .14, .14, '#aab0c4', 0, -1.2, 0, arm), box(.22, .55, .55, '#14161f', -.55, -1.2, 0, arm), box(.22, .55, .55, '#14161f', .55, -1.2, 0, arm)]),
+    game: [box(.9, .3, .4, '#14161f', 0, 1.75, 1, body)],
+    baca: [box(1.1, .8, .14, '#f26a1f', 0, 2.05, .95, body)],
+  };
   root.traverse((o) => { o.userData.agent = a.id; });
   const seat = [a.desk[0], a.desk[1] - 1.45];
   root.position.set(seat[0], 0, seat[1]);
   const label = document.createElement('div'); label.className = 'lb'; document.getElementById('labels').append(label);
-  Object.assign(a, { i, root, body, head, fm, armL, armR, legL, legR, paper, seat, label, path: [], state: 'santai', doing: 'Menunggu tugas', pct: null, atSeat: true, cheer: 0 });
+  const meja = { lane: 0, gate: [[seat[0] + 3.2, 0], [seat[0] + 3.2, seat[1]], seat], pose: 'duduk' };
+  Object.assign(a, { i, root, body, head, fm, armL, armR, legL, legR, paper, props, meja, spot: meja, label, path: [], state: 'santai', doing: 'Istirahat', hobby: null, until: 0, pct: null, cheer: 0 });
 }
 
-/* ---------- jalan: keluar ke lorong tengah supaya tidak menembus meja ---------- */
-function go(a, x, z, atSeat = false) {
-  const p = a.root.position;
-  if (Math.hypot(x - p.x, z - p.z) < .1) { a.atSeat = atSeat; return; }
-  const out = a.atSeat ? p.x + 3.2 : p.x, inn = atSeat ? x + 3.2 : x;
-  a.path = [[out, p.z], [out, 0], [inn, 0], [inn, z], [x, z]];
-  a.atSeat = false; a.seatAfter = atSeat;
+/* ---------- tempat dan jalur ---------- */
+// Dua lorong (z 0 dan z 12,6) disambung gang di x -3; tiap tempat punya "gerbang" dari lorongnya
+const spot = (lane, x, z, pose, label, yaw = 0, gate) => ({ lane, pose, label, yaw, gate: gate ?? [[x, lane], [x, z]] });
+const HOBI = [
+  spot(0, 12.4, 3.8, 'kopi', 'Ngopi di pantry'),
+  spot(0, 14.8, 4.8, 'kopi', 'Ngobrol di pantry', -.6),
+  spot(0, 13, 7, 'kopi', 'Seduh kopi', .5),
+  spot(0, -16, 1.9, 'baca', 'Baca buku'),
+  spot(12.6, -15.6, 19, 'game', 'Main game', -Math.PI / 2),
+  spot(12.6, -15.6, 23, 'game', 'Main game bareng', -Math.PI / 2),
+  spot(12.6, -13, 26, 'arcade', 'Main arcade', Math.PI / 2),
+  spot(12.6, -8.9, 20.5, 'pingpong', 'Main ping pong', Math.PI / 2),
+  spot(12.6, -1.6, 20.5, 'pingpong', 'Main ping pong', -Math.PI / 2),
+  spot(12.6, 2.4, 23.4, 'tidur', 'Tidur siang', 0, [[4.6, 12.6], [4.6, 23.4], [2.4, 23.4]]),
+  spot(12.6, 7.6, 23.4, 'tidur', 'Rebahan', 0, [[9.8, 12.6], [9.8, 23.4], [7.6, 23.4]]),
+  spot(12.6, 13.6, 21, 'lari', 'Lari di treadmill'),
+  spot(12.6, 17.8, 26, 'angkat', 'Angkat beban'),
+];
+function go(a, to) {
+  if (a.spot === to) return;
+  const keluar = [...a.spot.gate].reverse().slice(1);
+  const pindah = a.spot.lane === to.lane ? [] : [[-3, a.spot.lane], [-3, to.lane]];
+  a.path.push(...keluar, ...pindah, ...to.gate); // kalau sedang jalan, selesaikan dulu baru belok
+  a.spot = to;
 }
-const PANTRY = [[12.2, 3.6], [14.6, 4.6], [12.6, 6.6], [15.4, 7.6], [16.4, 5.4]];
+function pick(a) {
+  const terpakai = new Set(AG.filter((o) => o !== a).map((o) => o.spot));
+  const kosong = HOBI.filter((h) => h !== a.spot && !terpakai.has(h));
+  // Ping pong butuh lawan: kalau satu sisi sudah terisi, sisi lain lebih sering dipilih
+  const lawan = kosong.find((h) => h.pose === 'pingpong' && [...terpakai].some((o) => o.pose === 'pingpong'));
+  const pilih = lawan && Math.random() < .6 ? lawan : kosong[Math.floor(Math.random() * kosong.length)];
+  a.hobby = pilih.label;
+  a.until = Date.now() + 30_000 + Math.random() * 30_000;
+  go(a, pilih);
+}
+
 /* ---------- perpindahan ---------- */
 const PERAN = Object.fromEntries(AG.map((a) => [a.id, a]));
 function set(id, stateName, doing, pct) {
   const a = PERAN[id];
   Object.assign(a, { state: stateName, doing, pct });
-  if (stateName === 'santai') go(a, ...PANTRY[a.i]);
-  else go(a, ...a.seat, true);
+  if (stateName === 'santai') return pick(a);
+  a.hobby = null;
+  go(a, a.meja);
 }
 function give(from, to) {
-  const a = PERAN[from], b = PERAN[to];
-  Object.assign(a, { state: 'antar', doing: `Menyerahkan tugas ke ${to}`, pct: null, sampai: Date.now() + 7000 });
-  go(a, b.desk[0] - 3, b.desk[1] - .6);
+  const a = PERAN[from], [x, z] = PERAN[to].desk;
+  Object.assign(a, { state: 'antar', doing: `Menyerahkan tugas ke ${to}`, hobby: null, pct: null, sampai: Date.now() + 7000 });
+  go(a, spot(0, x - 3, z - .6));
 }
 
 /* ---------- kamera: geser untuk memutar, gulir untuk zoom ---------- */
-const view = { yaw: 0, pitch: .66, dist: 44, target: new T.Vector3(0, 1, 0) };
+const view = { yaw: 0, pitch: .76, dist: 62, target: new T.Vector3(0, 1, 0) };
 const now = { yaw: -.5, pitch: .9, dist: 70, target: new T.Vector3(0, 1, 0) };
 let follow = null, drag = null, moved = 0;
-const fit = () => Math.max(46, 62 / Math.max(.45, size()[0] / size()[1]));
+const fit = () => Math.max(64, 80 / Math.max(.45, size()[0] / size()[1]));
 function focus(id) {
   follow = id;
-  view.dist = id ? 17 : fit(); view.pitch = id ? .42 : .66; if (!id) view.yaw = 0;
+  view.dist = id ? 17 : fit(); view.pitch = id ? .5 : .76; if (!id) view.yaw = 0;
   cards();
 }
 const canvas = renderer.domElement;
@@ -227,7 +312,7 @@ canvas.onpointerup = (e) => {
   const hit = ray.intersectObjects(AG.map((a) => a.root), true)[0];
   if (hit) focus(hit.object.userData.agent);
 };
-canvas.onwheel = (e) => { e.preventDefault(); view.dist = Math.max(10, Math.min(90, view.dist * (1 + e.deltaY * .001))); };
+canvas.onwheel = (e) => { e.preventDefault(); view.dist = Math.max(10, Math.min(130, view.dist * (1 + e.deltaY * .001))); };
 document.getElementById('all').onclick = () => focus(null);
 document.getElementById('night').onclick = (e) => {
   const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
@@ -249,7 +334,7 @@ function derive(id) {
   if (act?.busy) return ['kerja', act.doing, null, null];
   const blocked = mine.find((t) => t.status === 'blocked');
   if (blocked) return ['blokir', 'Terblokir, menunggu kamu', null, blocked];
-  return ['santai', 'Menunggu tugas', null, null];
+  return ['santai', 'Istirahat', null, null];
 }
 
 function apply() {
@@ -259,7 +344,11 @@ function apply() {
     if (a.sampai > Date.now()) continue; // sedang mengantar
     const [stateName, doing, pct, task] = derive(a.id);
     a.task = task;
-    if (a.ready && a.state === stateName && a.doing === doing && a.pct === pct) continue;
+    if (a.ready && a.state === stateName && a.doing === doing && a.pct === pct) {
+      // Yang sedang istirahat sesekali ganti kegiatan
+      if (stateName === 'santai' && !a.path.length && Date.now() > a.until) { pick(a); changed = true; }
+      continue;
+    }
     a.ready = true;
     changed = true;
     set(a.id, stateName, doing, pct);
@@ -295,7 +384,7 @@ function cards() {
     const a = PERAN[b.dataset.id];
     b.classList.toggle('on', follow === a.id);
     b.setAttribute('aria-pressed', follow === a.id);
-    b.replaceChildren(el('strong', a.id), el('small', `${a.doing}${a.pct === null ? '' : ` · ${a.pct}%`}`));
+    b.replaceChildren(el('strong', a.id), el('small', `${a.doing}${a.hobby ? `: ${a.hobby}` : ''}${a.pct === null ? '' : ` · ${a.pct}%`}`));
   }
   log();
 }
@@ -327,41 +416,52 @@ function animate(a, dt, t) {
   let walking = false, step2 = 9 * dt;
   while (a.path.length && step2 > 0) {
     const [x, z] = a.path[0], dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz);
-    if (d <= step2) { p.x = x; p.z = z; a.path.shift(); step2 -= d; if (!a.path.length) a.atSeat = a.seatAfter; continue; }
+    if (d <= step2) { p.x = x; p.z = z; a.path.shift(); step2 -= d; continue; }
     p.x += dx / d * step2; p.z += dz / d * step2; step2 = 0; walking = true;
-    const yaw = Math.atan2(dx, dz), diff = Math.atan2(Math.sin(yaw - a.root.rotation.y), Math.cos(yaw - a.root.rotation.y));
-    a.root.rotation.y += diff * Math.min(1, dt * 14);
+    turn(a, Math.atan2(dx, dz), dt * 14);
   }
-  if (!walking) { const diff = Math.atan2(Math.sin(-a.root.rotation.y), Math.cos(-a.root.rotation.y)); a.root.rotation.y += diff * Math.min(1, dt * 8); }
-  const sit = !walking && a.atSeat;
+  const pose = walking || a.path.length ? 'jalan' : a.spot.pose;
+  if (!walking) turn(a, a.spot.yaw ?? 0, dt * 8);
   const s = Math.min(1, dt * 14), w = Math.sin(t * 11 + a.i), idle = Math.sin(t * 1.8 + a.i * 2);
-  let legL = 0, legR = 0, armL = idle * .05, armR = -idle * .05, y = 0, headY = 0, headX = 0;
-  if (walking) { legL = w * .75; legR = -w * .75; armL = -w * .7; armR = w * .7; y = Math.abs(w) * .14; }
-  else if (sit) {
+  let legL = 0, legR = 0, armL = idle * .05, armR = -idle * .05, y = 0, headY = 0, headX = 0, lie = 0;
+  const jalan = () => { legL = w * .75; legR = -w * .75; armL = -w * .7; armR = w * .7; y = Math.abs(w) * .14; };
+  if (walking) jalan();
+  else if (pose === 'duduk') {
     y = -.02; legL = legR = -1.5;
     if (a.state === 'kerja') { armL = -1.15 + Math.sin(t * 17 + a.i) * .16; armR = -1.15 - Math.sin(t * 17 + a.i) * .16; headX = .1; headY = Math.sin(t * .7 + a.i) * .18; }
     else if (a.state === 'blokir') { armR = -2.9 + Math.sin(t * 6) * .25; armL = -.5; headY = Math.sin(t * 1.5) * .35; }
-  } else if (a.state === 'santai') { headY = idle * .4; armR = -1 + Math.sin(t * 1.3 + a.i) * .35; }
-  if (a.cheer > 0) { a.cheer -= dt; if (!walking) { y = Math.abs(Math.sin(t * 9)) * .8; armL = armR = -2.8; } }
+  } else if (pose === 'kopi') { headY = idle * .4; armR = -1 + Math.sin(t * 1.3 + a.i) * .5; }
+  else if (pose === 'baca') { y = -.35; legL = legR = -1.5; armL = armR = -1.2; headX = .3; }
+  else if (pose === 'game') { y = -.6; legL = legR = -1.45; armL = -1 + Math.sin(t * 19 + a.i) * .08; armR = -1 - Math.sin(t * 23) * .08; headY = Math.sin(t * .9 + a.i) * .15; }
+  else if (pose === 'arcade') { armL = -1.3 + Math.sin(t * 20) * .2; armR = -1.3 - Math.sin(t * 15) * .25; y = Math.abs(Math.sin(t * 3)) * .06; }
+  else if (pose === 'pingpong') { armR = -1.3 + Math.sin(t * 5 + (a.spot.yaw > 0 ? 0 : Math.PI)) * .8; armL = -.4; y = Math.abs(Math.sin(t * 5)) * .1; }
+  else if (pose === 'tidur') { lie = -Math.PI / 2; y = 1.35; }
+  else if (pose === 'lari') { jalan(); y += .5; }
+  else if (pose === 'angkat') { armL = armR = -1.6 - (Math.sin(t * 3) + 1) * .7; }
+  if (a.cheer > 0) { a.cheer -= dt; if (!walking) { y = Math.abs(Math.sin(t * 9)) * .8; armL = armR = -2.8; lie = 0; } }
   if (a.state === 'antar') armL = armR = -1.3;
   a.paper.visible = a.state === 'antar';
-  for (const [o, v] of [[a.legL, legL], [a.legR, legR], [a.armL, armL], [a.armR, armR]]) ease(o.rotation, 'x', v, s);
+  for (const [name, list] of Object.entries(a.props)) list.forEach((o) => { o.visible = name === pose; });
+  for (const [o, v] of [[a.legL, legL], [a.legR, legR], [a.armL, armL], [a.armR, armR], [a.body, lie]]) ease(o.rotation, 'x', v, s);
   ease(a.body.position, 'y', y, s); ease(a.head.rotation, 'y', headY, s); ease(a.head.rotation, 'x', headX, s);
-  a.fm.material.map = a.state === 'blokir' ? FACES.bingung : (t + a.i * 1.3) % 3.6 < .13 ? FACES.kedip : FACES.biasa;
+  a.fm.material.map = a.state === 'blokir' ? FACES.bingung : pose === 'tidur' || (t + a.i * 1.3) % 3.6 < .13 ? FACES.kedip : FACES.biasa;
+}
+function turn(a, yaw, k) {
+  const diff = Math.atan2(Math.sin(yaw - a.root.rotation.y), Math.cos(yaw - a.root.rotation.y));
+  a.root.rotation.y += diff * Math.min(1, k);
 }
 const v = new T.Vector3();
 function label(a) {
-  v.set(0, 4.35 + a.body.position.y, 0).add(a.root.position).project(cam);
-  const show = a.state !== 'santai' || follow === a.id;
-  const key = `${show}|${a.state}|${a.doing}|${a.pct}`;
+  const tidur = !a.path.length && a.spot.pose === 'tidur';
+  v.set(0, tidur ? 2.6 : 4.35 + a.body.position.y, tidur ? -2 : 0).add(a.root.position).project(cam);
+  const text = a.state === 'blokir' ? `! ${a.doing}` : a.state === 'santai' ? `${a.hobby}${tidur ? ' z z' : ''}` : a.doing;
+  const key = `${a.state}|${text}|${a.pct}`;
   if (a.label.dataset.key !== key) {
     a.label.dataset.key = key;
     const nodes = [Object.assign(document.createElement('div'), { className: 'nm', textContent: a.id })];
-    if (show) {
-      const bb = Object.assign(document.createElement('div'), { className: `bb ${a.state}`, textContent: a.state === 'blokir' ? `! ${a.doing}` : a.doing });
-      if (a.pct !== null) { const bar = document.createElement('i'), fill = document.createElement('b'); fill.style.width = `${a.pct}%`; bar.append(fill); bb.append(bar); }
-      nodes.unshift(bb);
-    }
+    const bb = Object.assign(document.createElement('div'), { className: `bb ${a.state}`, textContent: text });
+    if (a.pct !== null) { const bar = document.createElement('i'), fill = document.createElement('b'); fill.style.width = `${a.pct}%`; bar.append(fill); bb.append(bar); }
+    nodes.unshift(bb);
     a.label.replaceChildren(...nodes);
   }
   a.label.style.left = `${(v.x + 1) / 2 * size()[0]}px`;
@@ -384,9 +484,16 @@ let t = 0, screens = 0;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(.05, clock.getDelta()); t += dt;
   for (const a of AG) animate(a, dt, t);
-  if ((screens += dt) > .15) { screens = 0; AG.forEach((a) => screenDraw(a, t)); }
+  if ((screens += dt) > .15) {
+    screens = 0;
+    AG.forEach((a) => screenDraw(a, t));
+    tvDraw(AG.some((a) => !a.path.length && a.spot.pose === 'game'), t);
+  }
+  // Bola hanya melambung dari sisi ke sisi kalau dua pemain sudah di meja
+  const duel = AG.filter((a) => !a.path.length && a.spot.pose === 'pingpong').length === 2;
+  ball.position.set(duel ? -5.25 + Math.asin(Math.sin(t * 5 - Math.PI / 2)) / (Math.PI / 2) * 3 : -6.5, duel ? 2.2 + Math.abs(Math.cos(t * 5)) * .9 : 2, 20.5);
   steam.forEach((s, i) => { const k = (t * .6 + i / 3) % 1; s.position.y = 2.5 + k; s.position.x = 17.3 + Math.sin(k * 6 + i) * .12; s.material.opacity = .6 * (1 - k); });
-  if (follow) view.target.copy(by[follow].root.position).setY(2.2); else view.target.set(0, .5, .5);
+  if (follow) view.target.copy(by[follow].root.position).setY(2.2); else view.target.set(0, 0, 10);
   const s = 1 - Math.exp(-dt * 4);
   ease(now, 'yaw', view.yaw, s); ease(now, 'pitch', view.pitch, s); ease(now, 'dist', view.dist, s); now.target.lerp(view.target, s);
   cam.position.set(Math.sin(now.yaw) * Math.cos(now.pitch), Math.sin(now.pitch), Math.cos(now.yaw) * Math.cos(now.pitch)).multiplyScalar(now.dist).add(now.target);
