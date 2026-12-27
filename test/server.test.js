@@ -52,7 +52,7 @@ test('tiga halaman dan aset bersama', async () => {
   const home = await get('/');
   assert.equal(home.status, 302);
   assert.equal(home.headers.location, '/pipeline');
-  for (const p of ['/pipeline', '/kanban', '/kalender', '/kantor', '/tim']) assert.match((await get(p)).body, /<title>/, p);
+  for (const p of ['/pipeline', '/kanban', '/kalender', '/kantor', '/tim', '/rekam']) assert.match((await get(p)).body, /<title>/, p);
   assert.match((await get('/app.css')).headers['content-type'], /text\/css/);
   assert.match((await get('/app.js')).headers['content-type'], /javascript/);
   for (const p of ['/kantor.js', '/vendor/three.min.js']) assert.match((await get(p)).headers['content-type'], /javascript/, p);
@@ -91,4 +91,24 @@ test('tidak bisa dibingkai, dan API menolak permintaan dari situs lain', async (
 test('URL rusak tidak mematikan server', async () => {
   assert.equal((await get('//')).status, 404);
   assert.equal((await get('/api/content')).status, 200);
+});
+
+const post = (url, body, headers) => new Promise((resolve, reject) => {
+  const req = http.request({ host: '127.0.0.1', port, path: url, method: 'POST', headers: { 'content-length': Buffer.byteLength(body), ...headers } }, (res) => {
+    let out = '';
+    res.on('data', (d) => (out += d));
+    res.on('end', () => resolve({ status: res.statusCode, body: out }));
+  });
+  req.on('error', reject);
+  req.end(body);
+});
+
+test('unggah rekaman: hanya dari halaman sendiri, ke folder konten terdaftar, dan harus audio', async () => {
+  const url = (folder, name = 'a.wav') => `/api/recording?folder=${encodeURIComponent(folder)}&name=${name}`;
+  const ok = { origin: `http://127.0.0.1:${port}`, 'content-type': 'application/octet-stream' };
+  assert.equal((await post(url('1 Januari 2027/a'), 'x', { 'content-type': 'application/octet-stream' })).status, 403);
+  assert.equal((await post(url('1 Januari 2027/a'), 'x', { ...ok, origin: 'http://jahat.example' })).status, 403);
+  assert.equal((await post(url('1 Januari 2027/a'), 'x', { ...ok, 'content-type': 'text/plain' })).status, 415);
+  assert.equal((await post(url('../..'), 'x', ok)).status, 400);
+  assert.equal((await post(url('1 Januari 2027/a'), 'bukan audio', ok)).status, 400);
 });

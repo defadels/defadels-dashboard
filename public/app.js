@@ -14,7 +14,8 @@ document.body.insertAdjacentHTML('afterbegin', `
 <header class="row">
   <div class="logo"><i aria-hidden="true">&lt;/&gt;</i> defadels</div>
   <nav aria-label="Halaman">
-    <a href="/pipeline">Pipeline <span class="badge" id="b-waiting" title="menunggu kamu" hidden></span></a>
+    <a href="/pipeline">Pipeline <span class="badge" id="b-waiting" title="tugasmu yang telat, hari ini, atau besok" hidden></span></a>
+    <a href="/rekam">Rekam</a>
     <a href="/kanban">Kanban <span class="badge" id="b-running" title="kartu berjalan" hidden></span></a>
     <a href="/kalender">Kalender</a>
     <a href="/kantor">Kantor</a>
@@ -116,16 +117,15 @@ $('panel').onclose = () => {
 $('panel').onclick = (e) => { if (e.target === $('panel') && e.clientX < $('panel').getBoundingClientRect().left) $('panel').close(); };
 
 /* ---------- data langsung ---------- */
-const state = { content: null, tasks: null, progress: null, activity: null, calendar: null, team: null };
+const state = { content: null, tasks: null, progress: null, activity: null, calendar: null, todo: null, team: null };
 let onData = () => {};
-const SUMBER = { content: 'konten', tasks: 'Kanban', calendar: 'kalender', progress: 'progres', activity: 'kegiatan', team: 'tim' };
+const SUMBER = { content: 'konten', tasks: 'Kanban', calendar: 'kalender', progress: 'progres', activity: 'kegiatan', todo: 'tugasmu', team: 'tim' };
 const contentOf = (task) => state.content?.find((c) => task.workspace_path?.endsWith(`/${c.id}`));
 const tasksOf = (c) => (state.tasks ?? []).filter((t) => t.status !== 'done' && t.workspace_path?.endsWith(`/${c.id}`));
 
 function badges() {
-  const blocked = (state.tasks ?? []).filter((t) => t.status === 'blocked').length;
   const set = (id, n) => { $(id).textContent = n; $(id).hidden = !n; };
-  set('b-waiting', (state.content ?? []).filter((c) => c.waiting).length + blocked);
+  set('b-waiting', (state.todo ?? []).filter((t) => t.days !== null && t.days <= 1).length);
   set('b-running', (state.tasks ?? []).filter((t) => t.status === 'running').length);
 }
 

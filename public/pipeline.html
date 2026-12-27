@@ -8,9 +8,9 @@
 </head>
 <body>
 <main id="pipeline">
+  <section id="todo" aria-label="Tugas kamu"></section>
   <section id="now" aria-label="Sedang dikerjakan"></section>
   <h1 id="headline">Memuat konten…</h1>
-  <section id="waiting"></section>
   <div class="row tools">
     <div class="row" id="filters" role="group" aria-label="Saring konten"></div>
     <input id="q" type="search" placeholder="Cari konten" aria-label="Cari konten">
@@ -63,29 +63,12 @@ function contentCard(c) {
 }
 
 function render() {
-  const items = state.content, tasks = state.tasks ?? [];
+  const items = state.content;
   if (!items) return;
   const q = $('q').value.trim().toLowerCase();
 
   const open = items.filter((c) => !c.stages.production).length;
   $('headline').replaceChildren(...(open ? [el('b', `${open} konten`), ' masih perlu dikerjakan'] : [items.length ? 'Semua konten sudah diproduksi' : 'Belum ada konten']));
-
-  const blocked = tasks.filter((t) => t.status === 'blocked');
-  const waiting = items.filter((c) => c.waiting);
-  $('waiting').replaceChildren();
-  if (waiting.length + blocked.length) {
-    $('waiting').append(el('h2', `Menunggu kamu (${waiting.length + blocked.length})`));
-    const line = (text, note, onclick) => {
-      const p = el('p');
-      const b = el('button', text, { type: 'button', class: 'link' });
-      b.onclick = onclick;
-      b.dataset.key = `wait-${text}`;
-      p.append(b, el('span', ` : ${note}`, { class: 'wait' }));
-      $('waiting').append(p);
-    };
-    for (const c of waiting) line(c.title, c.waiting, () => openContent(c));
-    for (const t of blocked) line(t.title, `kartu ${t.assignee} terblokir`, () => location.assign(`/kanban#${t.id}`));
-  }
 
   $('filters').replaceChildren(...FILTERS.map(([id, label, match]) => {
     const b = el('button', `${label} (${items.filter(match).length})`, { type: 'button', class: 'chip', 'aria-pressed': id === filter });
@@ -128,8 +111,9 @@ function openContent(c, stage, path) {
     const kurang = c.stages.fact === 'lolos' && !c.stages.production && c.missing.length ? ` Aset belum lengkap (${c.missing.join(', ')}), jadi produser hanya akan berhenti di gerbang.` : '';
     act(go, `Jalankan produser untuk "${c.title}"?${kurang} Agent langsung bekerja dan memakai kuota langganan.`, '/api/run-producer', { folder: c.id });
   };
-  const actions = el('p');
+  const actions = el('p', null, { class: 'row' });
   actions.append(go);
+  if (c.stages.script && !c.stages.production) actions.append(el('a', 'Mode rekam', { class: 'go', href: `/rekam#${encodeURIComponent(c.id)}` }));
   nodes.push(actions, view);
   for (const [folder, files] of Object.entries(c.files)) {
     const ul = el('ul');
@@ -156,6 +140,39 @@ function syncPanel() {
   const top = $('panel').scrollTop;
   openContent(c, open.stage && { ...open.stage, done: open.stage.file ? c.files.assets.includes(open.stage.file) : open.stage.done }, open.path);
   $('panel').scrollTop = top;
+}
+
+/* ---------- tugas kamu ---------- */
+let semuaTugas = false;
+const kapan = (days) => (days === null ? 'tanpa tenggat' : days < 0 ? `telat ${-days} hari` : days === 0 ? 'hari ini' : days === 1 ? 'besok' : `${days} hari lagi`);
+
+function todoAction(t) {
+  if (t.kind === 'rekam') return el('a', 'Buka mode rekam', { class: 'go', href: `/rekam#${encodeURIComponent(t.contentId)}`, 'data-key': `todo-${t.contentId}` });
+  if (t.kind === 'keputusan') return el('a', 'Lihat kartu', { class: 'go', href: `/kanban#${t.taskId}`, 'data-key': `todo-${t.taskId}` });
+  const b = el('button', 'Buka konten', { type: 'button', class: 'go', 'data-key': `todo-${t.contentId}` });
+  b.onclick = () => { const c = state.content?.find((x) => x.id === t.contentId); if (c) openContent(c); };
+  return b;
+}
+
+function renderTodo() {
+  const list = state.todo;
+  if (!list) return;
+  const shown = semuaTugas ? list : list.slice(0, 5);
+  const nodes = [el('h2', list.length ? `Tugas kamu (${list.length})` : 'Tidak ada tugas untukmu sekarang')];
+  for (const t of shown) {
+    const row = el('div', null, { class: 'panel-card todo' });
+    const urgent = t.days === null ? '' : t.days < 0 ? 'late' : t.days <= 1 ? 'soon' : '';
+    const text = el('div');
+    text.append(el('strong', t.title), el('small', t.detail, { class: 'muted' }));
+    row.append(el('span', kapan(t.days), { class: `due ${urgent}` }), text, todoAction(t));
+    nodes.push(row);
+  }
+  if (list.length > 5) {
+    const more = el('button', semuaTugas ? 'Ringkas' : `Tampilkan semua (${list.length})`, { type: 'button', class: 'link', 'data-key': 'todo-more' });
+    more.onclick = () => { semuaTugas = !semuaTugas; keepFocus(renderTodo); };
+    nodes.push(more);
+  }
+  $('todo').replaceChildren(...nodes);
 }
 
 /* ---------- progres tim ---------- */
@@ -202,6 +219,7 @@ setInterval(tickNow, 1000);
 let wanted = decodeURIComponent(location.hash.slice(1));
 onData = (key) => {
   if (key === 'progress') return keepFocus(renderNow);
+  if (key === 'todo') return keepFocus(renderTodo);
   if (!state.content) return;
   keepFocus(render);
   syncPanel();

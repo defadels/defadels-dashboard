@@ -86,10 +86,19 @@ test('verdict yang masih template atau rusak tidak dianggap LOLOS', async () => 
   assert.ok(c.missing.includes('cek fakta LOLOS'));
 });
 
-test('urut tanggal terbaru dulu, bukan urut abjad', async () => {
-  await make('30 Januari 2026/a', {});
-  await make('2 Februari 2026/b', {});
-  assert.deepEqual((await listContent(root)).map((c) => c.title), ['b', 'a']);
+test('belum diproduksi di atas dari tanggal terdekat; yang selesai di bawah, terbaru dulu', async () => {
+  await make('2 Februari 2026/nanti', {});
+  await make('30 Januari 2026/dekat', {});
+  await make('1 Januari 2026/lama-selesai', { 'results/v.mp4': '' });
+  await make('5 Januari 2026/baru-selesai', { 'results/v.mp4': '' });
+  assert.deepEqual((await listContent(root)).map((c) => c.title), ['dekat', 'nanti', 'baru-selesai', 'lama-selesai']);
+});
+
+test('rekaman selain .m4a terbaca, tapi masih diminta dalam .m4a', async () => {
+  await make('1 Januari 2027/a', { 'assets/factcheck.md': verdict('LOLOS'), 'assets/New Recording.mpeg': '' });
+  const c = await one();
+  assert.equal(c.stages.recording, true);
+  assert.ok(c.missing.includes('rekaman berformat .m4a'));
 });
 
 test('baca file teks di dalam Konten', async () => {

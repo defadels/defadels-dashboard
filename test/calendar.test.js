@@ -70,3 +70,17 @@ test('format bernomor: kolom dibaca dari judulnya, tabel tenggat tidak dianggap 
   assert.deepEqual(entries.map((e) => e.contentId), ['30 Januari 2026/psychology of money 2', '31 Desember 2026/bug komputer pertama', null]);
   assert.deepEqual(unlisted, []);
 });
+
+test('tenggat rekaman diambil dari tabel tenggat, tahunnya mengikuti tanggal tayang', async () => {
+  await tulis(`| No | Tanggal tayang | Tema / Judul | Status |
+|---|---|---|---|
+| 3 | Selasa, 29 Desember 2026 | a | siap-rekam |
+| 5 | Jumat, 1 Januari 2027 | b | siap-rekam |
+
+| No | Brief siap | Rekaman diterima |
+|---|---|---|
+| 3 | 26 Desember | 27 Desember (padat) |
+| 5 | 27 Desember | 30 Desember |
+`);
+  assert.deepEqual((await readCalendar(root)).entries.map((e) => e.recordBy), ['2026-12-27', '2026-12-30']);
+});

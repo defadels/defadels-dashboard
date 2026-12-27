@@ -28,3 +28,10 @@ Aturan: kerjakan berurutan, tiap tahap diuji dan di-commit sebelum lanjut.
 ## Penutup
 - [x] README: cara menjalankan
 - [x] Review kode dan cek keamanan
+
+## Tahap 6: membantu pekerjaan pemilik
+- [x] Pipeline urut dari tayang terdekat; yang sudah diproduksi di bawah
+- [x] Rekaman non-.m4a terbaca; unggahan diubah ke .m4a (gerbang tim hanya menerima .m4a)
+- [x] Panel "Tugas kamu" dengan tenggat dari kalender.md
+- [x] Halaman Rekam: teleprompter + unggah rekaman
+- [ ] Layanan launchd (`scripts/layanan.sh`): skrip dibuat, belum dipasang/diuji (pemilik menjalankan `sh scripts/layanan.sh pasang`)

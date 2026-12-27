@@ -9,6 +9,8 @@ import { createWatcher } from './lib/watch.js';
 import { readCalendar } from './lib/calendar.js';
 import { readProgress } from './lib/progress.js';
 import { readActivity } from './lib/activity.js';
+import { buildTodo } from './lib/todo.js';
+import { BadAudio, MAKS_REKAMAN, saveRecording } from './lib/recording.js';
 
 // Daftar tetap: tidak ada path dari permintaan yang menyentuh disk
 const FILES = {
@@ -17,6 +19,7 @@ const FILES = {
   '/tim': ['tim.html', 'text/html'],
   '/kalender': ['kalender.html', 'text/html'],
   '/kantor': ['kantor.html', 'text/html'],
+  '/rekam': ['rekam.html', 'text/html'],
   '/kantor.js': ['kantor.js', 'text/javascript'],
   '/vendor/three.min.js': ['vendor/three.min.js', 'text/javascript'],
   '/app.css': ['app.css', 'text/css'],
@@ -75,6 +78,7 @@ export function createServer({ root, run, catalog = modelCatalog(), profiles = p
     calendar: () => readCalendar(root),
     tasks,
     progress: async () => readProgress(root, await tasks()),
+    todo: async () => buildTodo(await listContent(root), await readCalendar(root), await tasks(), new Date().toLocaleDateString('sv-SE')),
     activity: () => readActivity(profiles),
     team: async () => ({ members: await listTeam(run), catalog: await catalog() }),
   });
@@ -99,6 +103,19 @@ export function createServer({ root, run, catalog = modelCatalog(), profiles = p
       const site = req.headers['sec-fetch-site'];
       if (url.pathname.startsWith('/api/') && site && !['same-origin', 'none'].includes(site)) return send(403, 'ditolak');
       const json = (data) => send(200, JSON.stringify(data), 'application/json');
+
+      // Unggahan biner: Origin wajib, dan octet-stream memaksa preflight bagi situs lain
+      if (req.method === 'POST' && url.pathname === '/api/recording') {
+        if (!origin) return send(403, 'ditolak');
+        if (req.headers['content-type'] !== 'application/octet-stream') return send(415, 'harus berupa file');
+        if (Number(req.headers['content-length']) > MAKS_REKAMAN) return send(413, 'file terlalu besar');
+        const dir = await folderOf(root, url.searchParams.get('folder') ?? '');
+        try {
+          return json({ name: await saveRecording(dir, url.searchParams.get('name') ?? '', req) });
+        } finally {
+          watcher.poke();
+        }
+      }
 
       const ganti = /^\/api\/team\/(\w+)\/model$/.exec(url.pathname);
       const bisaTulis = ['/api/tasks', '/api/run-producer'].includes(url.pathname) || PROFILES.includes(ganti?.[1]);
@@ -146,7 +163,7 @@ export function createServer({ root, run, catalog = modelCatalog(), profiles = p
       }
       send(404, 'tidak ada');
     } catch (e) {
-      if (e instanceof BadInput) return send(400, e.message);
+      if (e instanceof BadInput || e instanceof BadAudio) return send(400, e.message);
       if (e instanceof Conflict) return send(409, e.message);
       console.error(e);
       send(500, 'kesalahan server, lihat terminal');
@@ -157,5 +174,10 @@ export function createServer({ root, run, catalog = modelCatalog(), profiles = p
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = process.env.KONTEN_ROOT ?? path.join(os.homedir(), 'Project/defadels/Konten');
   const port = Number(process.env.PORT ?? 4317);
-  createServer({ root }).listen(port, '127.0.0.1', () => console.log(`Dashboard: http://127.0.0.1:${port}`));
+  createServer({ root })
+    .on('error', (e) => {
+      console.error(e.code === 'EADDRINUSE' ? `Port ${port} sudah dipakai server lain.` : e.message);
+      process.exit(1);
+    })
+    .listen(port, '127.0.0.1', () => console.log(`Dashboard: http://127.0.0.1:${port}`));
 }
