@@ -35,11 +35,35 @@ test('sesudah rekaman: lengkapi aset, lalu jalankan produser, lalu upload', () =
 
 test('tidak ada tugas untuk yang tayang, dilewati, belum lolos, atau sedang dikerjakan tim', () => {
   const list = build(
-    [item('tayang'), item('lewat'), item('belum', { stages: { fact: null } }), item('jalan', { assets: ['r.m4a'] }), item('tanpa-jadwal')],
+    [item('tayang'), item('lewat'), item('belum', { stages: { fact: null } }), item('jalan', { assets: ['r.m4a'] })],
     [slot('tayang', '2026-12-28', { status: 'tayang' }), slot('lewat', '2026-12-28', { status: 'dilewati' }), slot('belum', '2026-12-29'), slot('jalan', '2026-12-30')],
     [{ id: 't_1', status: 'running', workspace_path: '/x/Konten/d/jalan' }],
   );
   assert.deepEqual(list, []);
+});
+
+test('LOLOS tanpa slot dan verdict tak terbaca tetap muncul; konten lama yang sudah jadi tidak', () => {
+  const list = build(
+    [item('tanpa-slot'), item('rusak', { stages: { fact: 'unknown' } }), item('lama', { stages: { production: true } })],
+    [slot('rusak', '2026-12-30')],
+  );
+  assert.deepEqual(list.map((t) => [t.title, t.kind]), [['rusak', 'periksa'], ['tanpa-slot', 'rekam']]);
+});
+
+test('slot dilewati pada folder yang sama tidak menghapus tugas', () => {
+  const list = build([item('dua')], [slot('dua', '2027-01-06'), slot('dua', '2027-01-06', { status: 'dilewati' })]);
+  assert.equal(list.length, 1);
+});
+
+test('rekaman ada tapi belum .m4a disebut begitu, bukan disuruh merekam ulang', () => {
+  const [t] = build([item('a', { assets: ['x.mp3'] })], [slot('a', '2027-01-06')]);
+  assert.match(t.detail, /belum \.m4a/);
+});
+
+test('kartu produser terblokir pada konten siap produksi hanya jadi satu tugas', () => {
+  const list = build([item('a', { assets: ['r.m4a'] })], [slot('a', '2027-01-06')],
+    [{ id: 't_1', status: 'blocked', assignee: 'produser', title: 'P', workspace_path: '/k/d/a' }]);
+  assert.deepEqual(list.map((t) => t.kind), ['produksi']);
 });
 
 test('kartu terblokir jadi keputusan, kecuali kontennya sudah tayang', () => {

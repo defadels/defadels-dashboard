@@ -30,6 +30,11 @@ test('format lain diubah ke .m4a asli, lalu .m4a diterima apa adanya', async () 
   assert.deepEqual(await assets(), ['Suara Ku.m4a', 'dua.m4a']);
 });
 
+test('WAV yang diberi nama .m4a tetap diubah', async () => {
+  assert.equal(await save('palsu.m4a', wav()), 'palsu.m4a');
+  assert.equal((await readFile(path.join(dir, 'assets/palsu.m4a'))).subarray(4, 8).toString(), 'ftyp');
+});
+
 test('tidak pernah menimpa file yang sudah ada', async () => {
   await writeFile(path.join(dir, 'assets/r.m4a'), 'asli');
   assert.equal(await save('r.wav', wav()), 'r (2).m4a');

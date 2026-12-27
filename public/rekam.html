@@ -49,6 +49,23 @@ const read = async (path) => {
   return res.ok ? res.text() : '';
 };
 
+let shownScript = '';
+function show(script) {
+  shownScript = script;
+  const voice = section(script, /voiceover/i);
+  prompter.replaceChildren(...(voice || 'Bagian "Teks voiceover" tidak ditemukan di script.md.').split(/\n\s*\n/).map((t) => el('p', t)));
+}
+// Naskah bisa direvisi tim selagi halaman terbuka; tidak diganti di tengah gulir
+setInterval(async () => {
+  const id = current?.id;
+  if (!id || playing || document.hidden) return;
+  const script = await read(`${id}/assets/script.md`).catch(() => '');
+  if (script && script !== shownScript && current?.id === id && !playing) {
+    show(script);
+    toast('Naskah diperbarui oleh tim. Baca ulang sebelum merekam.');
+  }
+}, 5000);
+
 async function select(id) {
   stop();
   current = state.content.find((c) => c.id === id) ?? null;
@@ -62,8 +79,7 @@ async function select(id) {
   info();
   const [script, fact] = await Promise.all([read(`${id}/assets/script.md`), read(`${id}/assets/factcheck.md`)]);
   if (current?.id !== id) return; // sudah pindah konten
-  const voice = section(script, /voiceover/i);
-  prompter.replaceChildren(...(voice || 'Bagian "Teks voiceover" tidak ditemukan di script.md.').split(/\n\s*\n/).map((t) => el('p', t)));
+  show(script);
   prompter.scrollTop = 0;
   const target = /Durasi target:\s*(\d+)/i.exec(script);
   if (target) $('seconds').value = target[1];
@@ -93,6 +109,8 @@ function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000);
   last = now;
   elapsed += dt;
+  // Digeser sendiri (roda, sentuh, keyboard, scrollbar): lanjut dari posisi baru
+  if (Math.abs(prompter.scrollTop - position) > 2) position = prompter.scrollTop;
   const room = prompter.scrollHeight - prompter.clientHeight;
   position = Math.min(room, position + (room / Math.max(20, Number($('seconds').value) || 120)) * dt);
   prompter.scrollTop = position;
@@ -111,8 +129,6 @@ function toggle() {
 }
 $('play').onclick = toggle;
 $('top').onclick = () => { stop(); prompter.scrollTop = 0; elapsed = 0; $('clock').textContent = '0:00'; };
-// Menggulir sendiri saat berjalan: lanjutkan dari posisi baru
-for (const type of ['wheel', 'touchmove']) prompter.addEventListener(type, () => setTimeout(() => { position = prompter.scrollTop; }), { passive: true });
 addEventListener('keydown', (e) => {
   if (e.code !== 'Space' || e.target.closest('button, input, select, summary, a, dialog')) return;
   e.preventDefault();

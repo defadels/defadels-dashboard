@@ -71,6 +71,20 @@ test('format bernomor: kolom dibaca dari judulnya, tabel tenggat tidak dianggap 
   assert.deepEqual(unlisted, []);
 });
 
+test('tenggat sesudah tanggal tayang tidak mundur setahun; tebal dan nama hari diterima', async () => {
+  await tulis(`| No | Tanggal tayang | Tema / Judul | Status |
+|---|---|---|---|
+| 1 | Selasa, 29 Desember 2026 | a | siap-rekam |
+| 2 | Jumat, 1 Januari 2027 | b | siap-rekam |
+
+| No | Rekaman diterima |
+|---|---|
+| 1 | 30 Desember |
+| 2 | **Rabu, 30 Desember** |
+`);
+  assert.deepEqual((await readCalendar(root)).entries.map((e) => e.recordBy), ['2026-12-30', '2026-12-30']);
+});
+
 test('tenggat rekaman diambil dari tabel tenggat, tahunnya mengikuti tanggal tayang', async () => {
   await tulis(`| No | Tanggal tayang | Tema / Judul | Status |
 |---|---|---|---|

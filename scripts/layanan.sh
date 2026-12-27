@@ -12,7 +12,8 @@ case "$1" in
 pasang)
   NODE=/opt/homebrew/bin/node
   [ -x "$NODE" ] || NODE=$(command -v node)
-  HERMES_DIR=$(dirname "$(command -v "$HOME/.local/bin/hermes" || command -v hermes)")
+  HERMES=$(command -v "$HOME/.local/bin/hermes" || command -v hermes) || { echo "Perintah hermes tidak ditemukan; layanan tidak dipasang."; exit 1; }
+  HERMES_DIR=$(dirname "$HERMES")
   mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
   cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
