@@ -17,12 +17,12 @@ const scene = new T.Scene();
 const cam = new T.PerspectiveCamera(38, 1, .1, 300);
 const sky = new T.HemisphereLight(0xffffff, 0x6a7a55, .75);
 const sun = new T.DirectionalLight(0xfff1d6, .85);
-sun.position.set(14, 30, 26);
-sun.target.position.set(0, 0, 8);
+sun.position.set(25, 30, 32);
+sun.target.position.set(11, 0, 14);
 scene.add(sun.target);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, far: 110 });
+Object.assign(sun.shadow.camera, { left: -44, right: 44, top: 46, bottom: -46, far: 140 });
 sun.shadow.bias = -.0005;
 scene.add(sky, sun);
 
@@ -65,14 +65,14 @@ const sign = (text, bg, fg, w = 4, h = 1, size = 64) => paint(w * 128, h * 128, 
 });
 
 /* ---------- ruangan ---------- */
-box(60, 1, 66, '#5cb85c', 0, -.75, 9); // rumput
+box(82, 1, 80, '#5cb85c', 11, -.75, 16); // rumput
 box(42, .5, 28, '#d9c39a', 0, -.25, 0); // lantai
 const stud = new T.CylinderGeometry(.22, .22, .12, 12);
-const studs = new T.InstancedMesh(stud, mat('#4fa84f'), 600);
+const studs = new T.InstancedMesh(stud, mat('#4fa84f'), 1400);
 let jumlah = 0;
-for (let i = 0; i < 29; i++) for (let j = 0; j < 31; j++) {
+for (let i = 0; i < 40; i++) for (let j = 0; j < 38; j++) {
   const x = -29 + i * 2.07, z = -23 + j * 2.1;
-  if ((Math.abs(x) > 22 || z < -15 || z > 31) && jumlah < 600) studs.setMatrixAt(jumlah++, new T.Matrix4().setPosition(x, -.2, z));
+  if ((x < -22 || x > 44 || z < -15 || z > 43) && jumlah < 1400) studs.setMatrixAt(jumlah++, new T.Matrix4().setPosition(x, -.2, z));
 }
 studs.count = jumlah;
 studs.receiveShadow = true; scene.add(studs);
@@ -110,37 +110,74 @@ const board = paint(640, 360, (g, W, H) => {
 box(5.4, 3.2, .2, '#aab0c4', -6.5, 3, -13.6); flat(board, 5, 2.9, -6.5, 3, -13.45);
 
 /* ---------- sayap istirahat ---------- */
-box(42, .5, 16, '#d9c39a', 0, -.25, 22);
-box(.6, 3, 16, '#e8e3d8', -21, 1.5, 22);
-for (const x of [-10.5, 0, 10.5]) { box(.4, 1.5, 13, '#f4f1ea', x, .75, 22); box(.55, .18, 13, '#f26a1f', x, 1.55, 22); }
-for (const [x, c, nama] of [[-15.75, '#4b3a86', 'RUANG GAME'], [-5.25, '#2f7fae', 'PING PONG'], [5.25, '#3f4a7c', 'KAMAR TIDUR'], [15.75, '#4d5560', 'GYM']]) {
-  box(10, .06, 13.6, c, x, .035, 22);
-  box(.18, .7, .18, '#3a3f4d', x, .35, 29.3);
-  flat(sign(nama, '#1b2232', '#ffffff', 5, 1, 58), 4.4, .9, x, .95, 29.42);
+box(42, .5, 28, '#d9c39a', 0, -.25, 28);
+box(.6, 3, 28, '#e8e3d8', -21, 1.5, 28);
+for (const x of [-7, 7]) { box(.4, 1.5, 24.5, '#f4f1ea', x, .75, 27.75); box(.55, .18, 24.5, '#f26a1f', x, 1.55, 27.75); }
+for (const [x, c, nama] of [[-14, '#4b3a86', 'RUANG GAME'], [0, '#2f7fae', 'PING PONG'], [14, '#4d5560', 'GYM']]) {
+  box(13.4, .06, 26, c, x, .035, 28);
+  box(.18, .7, .18, '#3a3f4d', x, .35, 41.3);
+  flat(sign(nama, '#1b2232', '#ffffff', 6, 1, 70), 6, 1, x, 1, 41.42);
 }
-// Ruang game: TV, bantal duduk, mesin arcade
+// Ruang game: TV besar, bantal duduk, mesin arcade, meja biliar
 const tvScreen = Object.assign(document.createElement('canvas'), { width: 256, height: 144 });
 const tvTex = new T.CanvasTexture(tvScreen); tvTex.encoding = T.sRGBEncoding;
-box(.5, 1, 3, '#2b2f3a', -20, .5, 21); box(.25, 3, 5.2, '#14161f', -20.2, 2.6, 21); flat(tvTex, 4.8, 2.6, -20.05, 2.6, 21).rotation.y = Math.PI / 2;
-for (const [z, c] of [[19, '#f26a1f'], [23, '#35c48b']]) { cyl(1.1, 1.25, .55, c, -15.6, .3, z); box(.5, 1.1, 1.7, c, -14.9, .9, z); }
-box(1.3, 3.2, 1.5, '#a56bff', -11.6, 1.6, 26); box(.12, .9, 1.1, mat('#7fe3ff'), -12.28, 2.45, 26); box(.6, .2, 1.4, '#1b2232', -12.4, 1.6, 26); box(.14, .4, 1.3, '#ffd35c', -12.28, 3.3, 26);
-// Ping pong
-box(6, .2, 3.4, '#1f8f5f', -5.25, 1.75, 20.5); box(6.05, .02, .08, '#ffffff', -5.25, 1.87, 20.5); box(.1, .5, 3.6, '#ffffff', -5.25, 2.1, 20.5);
-for (const dx of [-2.6, 2.6]) for (const dz of [-1.4, 1.4]) box(.2, 1.65, .2, '#2b2f3a', -5.25 + dx, .83, 20.5 + dz);
-const ball = mesh(new T.SphereGeometry(.16, 12, 10), '#ffffff', -5.25, 2.4, 20.5);
-// Kamar tidur
-for (const x of [2.4, 7.6]) {
-  box(2.4, .7, 5, '#8c5a31', x, .4, 21.4); box(2.2, .3, 4.8, '#f4f1ea', x, .9, 21.4); box(1.7, .3, 1, '#ffffff', x, 1.15, 19.7);
-  box(2.6, 1.8, .25, '#8c5a31', x, .9, 18.8); box(1, 1, 1, '#c98a52', x - 1.9 + (x > 5 ? 3.8 : 0), .5, 19.3);
+box(.6, 1, 4, '#2b2f3a', -20, .5, 21.5); box(.25, 3.8, 7, '#14161f', -20.2, 3, 21.5); flat(tvTex, 6.6, 3.4, -20.05, 3, 21.5).rotation.y = Math.PI / 2;
+for (const [z, c] of [[18, '#f26a1f'], [21.5, '#35c48b'], [25, '#ff4f70']]) { cyl(1.1, 1.25, .55, c, -15.6, .3, z); box(.5, 1.1, 1.7, c, -14.9, .9, z); }
+for (const [z, c, layar] of [[19, '#a56bff', '#7fe3ff'], [24.5, '#f26a1f', '#ffe9a8'], [30, '#22b37a', '#ff9ecb']]) {
+  box(1.3, 3.2, 1.6, c, -8.5, 1.6, z); box(.12, .9, 1.2, mat(layar), -9.18, 2.45, z); box(.6, .2, 1.5, '#1b2232', -9.3, 1.6, z);
 }
-// Gym
-box(2.2, .45, 4.4, '#20263a', 13.6, .25, 21); box(1.7, .06, 3.8, '#3a3f4d', 13.6, .5, 21);
-for (const dx of [-1, 1]) box(.15, 2.2, .15, '#aab0c4', 13.6 + dx, 1.4, 23); box(2.2, .5, .3, '#f26a1f', 13.6, 2.5, 23.1);
-for (let i = 0; i < 3; i++) { cyl(.45, .45, .3, '#14161f', 19.6, .5 + i * .1, 18 + i * 1.3).rotation.z = Math.PI / 2; }
-box(2, .5, 3.2, '#e5484d', 17.8, .28, 26);
-// Kursi baca di dekat rak, kursi taman di pintu sayap
+box(6.4, .35, 3.8, '#8c5a31', -15, 1.55, 35); box(5.8, .08, 3.2, '#1f8f5f', -15, 1.76, 35);
+for (const dx of [-2.8, 2.8]) for (const dz of [-1.5, 1.5]) box(.3, 1.4, .3, '#5a3a20', -15 + dx, .7, 35 + dz);
+['#ffffff', '#e5484d', '#f5c542', '#3b82f6', '#14161f'].forEach((c, i) => mesh(new T.SphereGeometry(.17, 12, 10), c, -16.6 + i * .8, 1.96, 35 + (i % 3) * .5 - .5));
+// Dua meja ping pong
+const MEJA_PINGPONG = [21, 33];
+const bola = MEJA_PINGPONG.map((z) => {
+  box(6, .2, 3.4, '#1f8f5f', 0, 1.75, z); box(6.05, .02, .08, '#ffffff', 0, 1.87, z); box(.1, .5, 3.6, '#ffffff', 0, 2.1, z);
+  for (const dx of [-2.6, 2.6]) for (const dz of [-1.4, 1.4]) box(.2, 1.65, .2, '#2b2f3a', dx, .83, z + dz);
+  return mesh(new T.SphereGeometry(.18, 12, 10), '#ffffff', -.8, 2, z);
+});
+// Gym: tiga treadmill, dua matras beban, samsak, rak dumbel
+for (const x of [9.8, 14, 18.2]) {
+  box(2.2, .45, 4.4, '#20263a', x, .25, 20); box(1.7, .06, 3.8, '#3a3f4d', x, .5, 20);
+  for (const dx of [-1, 1]) box(.15, 2.2, .15, '#aab0c4', x + dx, 1.4, 22); box(2.2, .5, .3, '#f26a1f', x, 2.5, 22.1);
+}
+for (const x of [12, 16.4]) box(3, .3, 3.6, '#e5484d', x, .18, 30);
+box(.3, 4.4, .3, '#2b2f3a', 18, 2.2, 38); box(2.4, .25, .25, '#2b2f3a', 18, 4.4, 37); cyl(.65, .65, 2.4, '#c0392b', 18, 2.5, 36);
+box(.8, 1.2, 6, '#3a3f4d', 8, .6, 34);
+for (let i = 0; i < 5; i++) cyl(.4, .4, .9, '#14161f', 8, 1.4, 31.6 + i * 1.2).rotation.z = Math.PI / 2;
+// Kursi baca di dekat rak
 box(1.6, .6, 1.5, '#3b82f6', -16, .55, 1.7); box(1.6, 1.6, .35, '#2f66c4', -16, 1.6, .95);
-plant(-9, 28, .8); plant(9.3, 28, .8); plant(-20, 29, 1.1); plant(20, 29, 1.1);
+plant(-20, 39.5, 1.2); plant(-8.4, 39.5, .8); plant(8.4, 40, .8); plant(20, 40.5, .9);
+
+/* ---------- kamar tidur ---------- */
+const BARIS = [-9, -2, 5, 18, 25], KOLOM = [26, 37];
+box(22, .5, 56, '#d9c39a', 32, -.25, 14);
+box(20.6, .06, 42.6, '#3f4a7c', 32.3, .035, 8);
+box(22, 7, .6, '#cfd4ee', 32, 3.5, -14); box(22, .5, .8, '#f26a1f', 32, 7.2, -14);
+flat(sign('KAMAR TIDUR', '#1b2232', '#ffffff', 8, 1, 82), 9, 1.15, 32, 5.6, -13.65);
+for (const x of [25, 39]) flat(windowTex, 4.4, 2.6, x, 3, -13.65);
+// Sekat setengah tinggi dengan pintu selebar lorong
+for (const [z, d] of [[-2.5, 23], [29, 26]]) { box(.5, 1.6, d, '#f4f1ea', 21.3, .8, z); box(.65, .18, d, '#f26a1f', 21.3, 1.65, z); }
+const SELIMUT = ['#f26a1f', '#3b9dff', '#a56bff', '#22b37a', '#ff4f70'];
+BARIS.forEach((z, baris) => KOLOM.forEach((x) => {
+  box(3.6, .7, 5.4, '#8c5a31', x, .4, z); box(3.4, .3, 5.2, '#f4f1ea', x, .9, z);
+  box(3.45, .34, 1.7, SELIMUT[baris], x, .95, z + 1.75); box(2.2, .3, 1.1, '#ffffff', x, 1.15, z - 1.8);
+  box(3.8, 2, .28, '#8c5a31', x, 1, z - 2.85);
+  const luar = x < 31.5 ? -2.6 : 2.6;
+  box(1.1, 1, 1.1, '#c98a52', x + luar, .5, z - 1.9); cyl(.09, .09, .5, '#2b2f3a', x + luar, 1.25, z - 1.9);
+  mesh(new T.ConeGeometry(.45, .5, 16), new T.MeshBasicMaterial({ color: 0xffe9a8 }), x + luar, 1.7, z - 1.9);
+}));
+plant(23, 29, 1); plant(41.5, 29, 1); plant(41.5, 11.5, .9);
+// Ruang santai di depan kamar: sofa berhadapan, pintu di tengah sekat
+box(20.6, .06, 11.4, '#8a5a44', 32.3, .04, 36);
+for (const [x, d] of [[25.3, 8], [39, 8]]) { box(d, 1.5, .4, '#f4f1ea', x, .75, 30.2); box(d, .18, .55, '#f26a1f', x, 1.55, 30.2); }
+for (const [x, sisi] of [[26.5, -1], [36.5, 1]]) {
+  box(1.7, .7, 6.4, '#f26a1f', x, .55, 36); box(.45, 1.6, 6.4, '#d9540f', x + sisi * .9, 1.3, 36);
+  for (const z of [32.7, 39.3]) box(1.9, 1.2, .5, '#d9540f', x, .8, z);
+}
+box(2.6, .5, 3, '#8c5a31', 31.5, .3, 37); cyl(.2, .17, .4, '#ffffff', 31.5, .75, 36.4);
+box(.18, .7, .18, '#3a3f4d', 32, .35, 41.3); flat(sign('RUANG SANTAI', '#1b2232', '#ffffff', 6, 1, 70), 6, 1, 32, 1, 41.42);
+plant(22.8, 40, .9); plant(41.5, 39.5, 1.1);
 
 /* ---------- meja ---------- */
 const AG = [
@@ -225,6 +262,7 @@ for (const [i, a] of AG.entries()) {
     angkat: [armL, armR].flatMap((arm) => [box(1.1, .14, .14, '#aab0c4', 0, -1.2, 0, arm), box(.22, .55, .55, '#14161f', -.55, -1.2, 0, arm), box(.22, .55, .55, '#14161f', .55, -1.2, 0, arm)]),
     game: [box(.9, .3, .4, '#14161f', 0, 1.75, 1, body)],
     baca: [box(1.1, .8, .14, '#f26a1f', 0, 2.05, .95, body)],
+    biliar: [box(.1, .1, 2.8, '#c98a52', 0, -1.25, .9, armR)],
   };
   root.traverse((o) => { o.userData.agent = a.id; });
   const seat = [a.desk[0], a.desk[1] - 1.45];
@@ -242,13 +280,19 @@ const HOBI = [
   spot(0, 14.8, 4.8, 'kopi', 'Ngobrol di pantry', -.6),
   spot(0, 13, 7, 'kopi', 'Seduh kopi', .5),
   spot(0, -16, 1.9, 'baca', 'Baca buku'),
-  spot(12.6, -15.6, 19, 'game', 'Main game', -Math.PI / 2),
-  spot(12.6, -15.6, 23, 'game', 'Main game bareng', -Math.PI / 2),
-  spot(12.6, -13, 26, 'arcade', 'Main arcade', Math.PI / 2),
-  spot(12.6, -8.9, 20.5, 'pingpong', 'Main ping pong', Math.PI / 2),
-  spot(12.6, -1.6, 20.5, 'pingpong', 'Main ping pong', -Math.PI / 2),
-  spot(12.6, 2.4, 23.4, 'tidur', 'Tidur siang', 0, [[4.6, 12.6], [4.6, 23.4], [2.4, 23.4]]),
-  spot(12.6, 7.6, 23.4, 'tidur', 'Rebahan', 0, [[9.8, 12.6], [9.8, 23.4], [7.6, 23.4]]),
+  // Ruang game: lewat lorong tengah ruangan di x -12
+  ...[18, 21.5, 25].map((z) => spot(12.6, -15.6, z, 'game', 'Main game', -Math.PI / 2, [[-12, 12.6], [-12, z], [-15.6, z]])),
+  ...[19, 24.5, 30].map((z) => spot(12.6, -9.9, z, 'arcade', 'Main arcade', Math.PI / 2, [[-12, 12.6], [-12, z], [-9.9, z]])),
+  spot(12.6, -19, 35, 'biliar', 'Main biliar', Math.PI / 2, [[-19, 12.6], [-19, 35]]),
+  spot(12.6, -11, 35, 'biliar', 'Main biliar', -Math.PI / 2, [[-11, 12.6], [-11, 35]]),
+  ...MEJA_PINGPONG.flatMap((z, meja) => [-4.2, 4.2].map((x) => ({ ...spot(12.6, x, z, 'pingpong', 'Main ping pong', x < 0 ? Math.PI / 2 : -Math.PI / 2), meja }))),
+  ...[9.8, 14, 18.2].map((x) => spot(12.6, x, 20, 'lari', 'Lari di treadmill')),
+  ...[12, 16.4].map((x) => spot(12.6, x, 30, 'angkat', 'Angkat beban')),
+  spot(12.6, 18, 34.4, 'tinju', 'Latihan samsak', 0, [[20, 12.6], [20, 34.4], [18, 34.4]]),
+  // Ruang santai: lewat pintu kamar, lurus ke depan
+  ...[26.5, 36.5].flatMap((x) => [34.4, 37.6].map((z) => spot(12.6, x, z, 'sofa', 'Santai di sofa', x < 31.5 ? Math.PI / 2 : -Math.PI / 2, [[31.5, 12.6], [31.5, z], [x, z]]))),
+  // Kasur: masuk lewat pintu, turun lorong tengah kamar, lalu ke samping
+  ...BARIS.flatMap((z) => KOLOM.map((x) => spot(12.6, x, z + 2, 'tidur', 'Tidur', 0, [[31.5, 12.6], [31.5, z + 2], [x, z + 2]]))),
   spot(12.6, 13.6, 21, 'lari', 'Lari di treadmill'),
   spot(12.6, 17.8, 26, 'angkat', 'Angkat beban'),
 ];
@@ -263,8 +307,11 @@ function pick(a) {
   const terpakai = new Set(AG.filter((o) => o !== a).map((o) => o.spot));
   const kosong = HOBI.filter((h) => h !== a.spot && !terpakai.has(h));
   // Ping pong butuh lawan: kalau satu sisi sudah terisi, sisi lain lebih sering dipilih
-  const lawan = kosong.find((h) => h.pose === 'pingpong' && [...terpakai].some((o) => o.pose === 'pingpong'));
-  const pilih = lawan && Math.random() < .6 ? lawan : kosong[Math.floor(Math.random() * kosong.length)];
+  const lawan = kosong.find((h) => h.pose === 'pingpong' && [...terpakai].some((o) => o.pose === 'pingpong' && o.meja === h.meja));
+  // Kasurnya banyak, jadi peluang tidur ditetapkan supaya tidak semua orang tidur
+  const kasur = kosong.filter((h) => h.pose === 'tidur');
+  const dari = kasur.length && Math.random() < .3 ? kasur : kosong.filter((h) => h.pose !== 'tidur');
+  const pilih = lawan && Math.random() < .6 ? lawan : dari[Math.floor(Math.random() * dari.length)];
   a.hobby = pilih.label;
   a.until = Date.now() + 30_000 + Math.random() * 30_000;
   go(a, pilih);
@@ -289,7 +336,7 @@ function give(from, to) {
 const view = { yaw: 0, pitch: .76, dist: 62, target: new T.Vector3(0, 1, 0) };
 const now = { yaw: -.5, pitch: .9, dist: 70, target: new T.Vector3(0, 1, 0) };
 let follow = null, drag = null, moved = 0;
-const fit = () => Math.max(64, 80 / Math.max(.45, size()[0] / size()[1]));
+const fit = () => Math.max(84, 134 / Math.max(.45, size()[0] / size()[1]));
 function focus(id) {
   follow = id;
   view.dist = id ? 17 : fit(); view.pitch = id ? .5 : .76; if (!id) view.yaw = 0;
@@ -312,7 +359,7 @@ canvas.onpointerup = (e) => {
   const hit = ray.intersectObjects(AG.map((a) => a.root), true)[0];
   if (hit) focus(hit.object.userData.agent);
 };
-canvas.onwheel = (e) => { e.preventDefault(); view.dist = Math.max(10, Math.min(130, view.dist * (1 + e.deltaY * .001))); };
+canvas.onwheel = (e) => { e.preventDefault(); view.dist = Math.max(10, Math.min(170, view.dist * (1 + e.deltaY * .001))); };
 document.getElementById('all').onclick = () => focus(null);
 document.getElementById('night').onclick = (e) => {
   const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
@@ -435,7 +482,10 @@ function animate(a, dt, t) {
   else if (pose === 'game') { y = -.6; legL = legR = -1.45; armL = -1 + Math.sin(t * 19 + a.i) * .08; armR = -1 - Math.sin(t * 23) * .08; headY = Math.sin(t * .9 + a.i) * .15; }
   else if (pose === 'arcade') { armL = -1.3 + Math.sin(t * 20) * .2; armR = -1.3 - Math.sin(t * 15) * .25; y = Math.abs(Math.sin(t * 3)) * .06; }
   else if (pose === 'pingpong') { armR = -1.3 + Math.sin(t * 5 + (a.spot.yaw > 0 ? 0 : Math.PI)) * .8; armL = -.4; y = Math.abs(Math.sin(t * 5)) * .1; }
+  else if (pose === 'biliar') { armR = -1.2 - Math.max(0, Math.sin(t * 2.4 + a.i)) * .35; armL = -1.35; headX = .25; }
+  else if (pose === 'tinju') { armL = -1.5 - Math.max(0, Math.sin(t * 9)) * .5; armR = -1.5 - Math.max(0, -Math.sin(t * 9)) * .5; y = Math.abs(Math.sin(t * 9)) * .08; }
   else if (pose === 'tidur') { lie = -Math.PI / 2; y = 1.35; }
+  else if (pose === 'sofa') { y = -.1; legL = legR = -1.5; armL = armR = -.5; headY = idle * .4; }
   else if (pose === 'lari') { jalan(); y += .5; }
   else if (pose === 'angkat') { armL = armR = -1.6 - (Math.sin(t * 3) + 1) * .7; }
   if (a.cheer > 0) { a.cheer -= dt; if (!walking) { y = Math.abs(Math.sin(t * 9)) * .8; armL = armR = -2.8; lie = 0; } }
@@ -489,11 +539,13 @@ renderer.setAnimationLoop(() => {
     AG.forEach((a) => screenDraw(a, t));
     tvDraw(AG.some((a) => !a.path.length && a.spot.pose === 'game'), t);
   }
-  // Bola hanya melambung dari sisi ke sisi kalau dua pemain sudah di meja
-  const duel = AG.filter((a) => !a.path.length && a.spot.pose === 'pingpong').length === 2;
-  ball.position.set(duel ? -5.25 + Math.asin(Math.sin(t * 5 - Math.PI / 2)) / (Math.PI / 2) * 3 : -6.5, duel ? 2.2 + Math.abs(Math.cos(t * 5)) * .9 : 2, 20.5);
+  // Bola hanya melambung dari sisi ke sisi kalau dua pemain sudah di meja yang sama
+  bola.forEach((b, meja) => {
+    const duel = AG.filter((a) => !a.path.length && a.spot.meja === meja && a.spot.pose === 'pingpong').length === 2;
+    b.position.set(duel ? Math.asin(Math.sin(t * 5 - Math.PI / 2)) / (Math.PI / 2) * 3 : -.8, duel ? 2.2 + Math.abs(Math.cos(t * 5)) * .9 : 2, MEJA_PINGPONG[meja]);
+  });
   steam.forEach((s, i) => { const k = (t * .6 + i / 3) % 1; s.position.y = 2.5 + k; s.position.x = 17.3 + Math.sin(k * 6 + i) * .12; s.material.opacity = .6 * (1 - k); });
-  if (follow) view.target.copy(by[follow].root.position).setY(2.2); else view.target.set(0, 0, 10);
+  if (follow) view.target.copy(by[follow].root.position).setY(2.2); else view.target.set(11, 0, 16);
   const s = 1 - Math.exp(-dt * 4);
   ease(now, 'yaw', view.yaw, s); ease(now, 'pitch', view.pitch, s); ease(now, 'dist', view.dist, s); now.target.lerp(view.target, s);
   cam.position.set(Math.sin(now.yaw) * Math.cos(now.pitch), Math.sin(now.pitch), Math.cos(now.yaw) * Math.cos(now.pitch)).multiplyScalar(now.dist).add(now.target);
