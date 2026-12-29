@@ -16,6 +16,7 @@ const fake = (over = {}) => async (args) => {
   const key = args.join(' ');
   if (key in over) return over[key]();
   if (args[0] === 'kanban') return assignees;
+  if (args.includes('get')) return '"medium"';
   return show(args[2], 'claude-x (anthropic)', 'running');
 };
 
@@ -24,7 +25,7 @@ test('lima divisi dengan model, provider, gateway, dan jumlah tugas', async () =
   assert.deepEqual(team.map((t) => t.profile), ['produser', 'penjadwal', 'copywriter', 'factchecker', 'produksi']);
   const { role, ...produser } = team[0];
   assert.ok(role);
-  assert.deepEqual(produser, { profile: 'produser', model: 'claude-x', provider: 'anthropic', gateway: 'running', tasks: { running: 1, done: 2 }, error: null });
+  assert.deepEqual(produser, { profile: 'produser', model: 'claude-x', provider: 'anthropic', gateway: 'running', effort: 'medium', tasks: { running: 1, done: 2 }, error: null });
   assert.deepEqual(team[1].tasks, {});
 });
 

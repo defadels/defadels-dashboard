@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
 import { contentDir, listContent, readContentFile } from './lib/content.js';
-import { Conflict, PROFILES, createTask, getTask, listTasks, listTeam, runProducer, requestRevision, cancelRevision, MODELS, modelCatalog, setModel } from './lib/hermes.js';
+import { Conflict, PROFILES, createTask, getTask, listTasks, listTeam, runProducer, requestRevision, cancelRevision, MODELS, modelCatalog, setModel, setEffort, EFFORTS } from './lib/hermes.js';
 import { createWatcher } from './lib/watch.js';
 import { readCalendar } from './lib/calendar.js';
 import { readProgress } from './lib/progress.js';
@@ -62,6 +62,11 @@ async function write(req, url, root, run) {
     if (!Object.hasOwn(MODELS, data.provider)) throw new BadInput('provider tidak dikenal');
     if (typeof data.model !== 'string' || !/^[a-z0-9][\w.:-]{0,79}$/i.test(data.model)) throw new BadInput('nama model tidak sah');
     return setModel(ganti[1], data.provider, data.model, run);
+  }
+  const effort = /^\/api\/team\/(\w+)\/effort$/.exec(url.pathname);
+  if (effort) {
+    if (data.effort !== '' && !EFFORTS.includes(data.effort)) throw new BadInput('level effort tidak dikenal');
+    return setEffort(effort[1], data.effort, run);
   }
   if (url.pathname === '/api/run-producer') {
     const { note } = data;
@@ -133,7 +138,7 @@ export function createServer({ root, run, catalog = modelCatalog(), profiles = p
         }
       }
 
-      const ganti = /^\/api\/team\/(\w+)\/model$/.exec(url.pathname);
+      const ganti = /^\/api\/team\/(\w+)\/(?:model|effort)$/.exec(url.pathname);
       const bisaTulis = ['/api/tasks', '/api/run-producer', '/api/revision'].includes(url.pathname) || PROFILES.includes(ganti?.[1]);
       if (req.method === 'POST' && ganti && !bisaTulis) return send(404, 'divisi tidak dikenal');
       if (req.method === 'POST' && bisaTulis) {

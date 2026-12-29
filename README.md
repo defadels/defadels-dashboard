@@ -75,7 +75,7 @@ Kantor 3D bergaya blok. Karakter bekerja di mejanya sesuai kartu Kanban dan lang
 ![Kantor virtual 3D](docs/screenshot/kantor.png)
 
 ### Tim
-Model, provider, gateway, dan pekerjaan tiap divisi. Model bisa diganti dari sini, dengan verifikasi dan pemulihan otomatis kalau gagal.
+Model, effort, provider, gateway, dan pekerjaan tiap divisi. Model bisa diganti dari sini, dengan verifikasi dan pemulihan otomatis kalau gagal. **Effort** (`low` sampai `max`, atau bawaan) berlaku mulai kartu berikutnya; `minimal` dan `ultra` tidak ditampilkan karena hanya alias.
 
 ![Halaman Tim](docs/screenshot/tim.png)
 
@@ -123,6 +123,7 @@ Supaya tidak perlu `npm start` manual:
 | 27 Des | Ruang game, ping pong, gym, dan kamar tidur diperbesar |
 | 29 Des | Arahan tambahan untuk produser |
 | 29 Des | Minta revisi per tahap |
+| 29 Des | Ubah effort tiap divisi |
 
 89 tes otomatis (`npm test`).
 

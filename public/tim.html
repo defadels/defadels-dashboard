@@ -57,6 +57,37 @@ function modelForm(m) {
   return box;
 }
 
+const EFFORTS = [['', 'Bawaan (tidak diatur)'], ['low', 'low'], ['medium', 'medium'], ['high', 'high'], ['xhigh', 'xhigh'], ['max', 'max']];
+
+function effortCell(m) {
+  const cell = el('dd');
+  if (m.effort === undefined) { cell.append(el('span', 'Tidak terbaca', { class: 'bad' })); return cell; }
+  const now = m.effort === null ? '' : String(m.effort);
+  const list = [...EFFORTS];
+  if (/^gpt-6\.3-astra/.test(m.model)) list.push(['persistent', 'persistent (kerja panjang, boros)']);
+  if (!list.some(([v]) => v === now)) list.push([now, now]); // diatur dari CLI, mis. "none"
+  const select = el('select', null, { 'aria-label': `Effort ${m.profile}`, 'data-key': `effort-${m.profile}` });
+  select.append(...list.map(([value, label]) => el('option', label, { value })));
+  select.value = now;
+  select.onchange = async () => {
+    const effort = select.value;
+    if (!(await ask(`Ubah effort ${m.profile} ke ${effort || 'bawaan'}? Berlaku mulai kartu berikutnya; makin tinggi, makin lama dan makin boros kuota.`))) { select.value = now; return; }
+    select.disabled = true;
+    toast(`Menyimpan effort ${m.profile}…`, 'busy');
+    try {
+      await api(`/api/team/${m.profile}/effort`, { effort });
+      toast(`Effort ${m.profile} sekarang ${effort || 'bawaan'}.`);
+    } catch (e) {
+      select.value = now;
+      toast(e.message, 'error');
+    } finally {
+      select.disabled = false;
+    }
+  };
+  cell.append(select);
+  return cell;
+}
+
 function memberCard(m) {
   const card = el('article', null, { class: 'panel-card', 'data-profile': m.profile });
   card.append(el('h2', m.profile, { style: 'margin:0' }), el('small', m.role));
@@ -66,6 +97,7 @@ function memberCard(m) {
   if (!m.error) {
     row('Model', m.model);
     row('Provider', m.provider);
+    dl.append(el('dt', 'Effort'), effortCell(m));
     const up = m.gateway === 'running';
     row('Gateway', up ? m.gateway : `${m.gateway} (kartu tidak akan jalan)`, up ? 'ok' : 'bad');
   }
