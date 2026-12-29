@@ -79,6 +79,17 @@
   label { display: grid; gap: 4px; width: 100%; }
   #detail label { margin: 12px 0; }
   #detail .revisi { margin: 16px 0; }
+  progress.limit { width: 100%; height: 10px; appearance: none; border: 0; border-radius: 6px; overflow: hidden; background: var(--line); }
+  progress.limit::-webkit-progress-bar { background: var(--line); }
+  progress.limit::-webkit-progress-value { background: #22b37a; }
+  progress.limit.wait::-webkit-progress-value { background: #f26a1f; }
+  progress.limit.bad::-webkit-progress-value { background: #e5484d; }
+  .scroll { overflow-x: auto; }
+  #range { width: auto; }
+  #limits { margin-bottom: 8px; }
+  #tokens { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  #tokens :is(th, td) { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  #tokens tr > :first-child { text-align: left; }
   #detail .revisi summary { cursor: pointer; font-weight: 700; }
   #create-box { margin-bottom: 8px; }
 

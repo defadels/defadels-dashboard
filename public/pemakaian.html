@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pemakaian · defadels</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main>
+  <h1>Pemakaian</h1>
+  <h2>Limit akun</h2>
+  <p class="muted">Dari provider, jadi termasuk pemakaian di luar Hermes pada akun yang sama. Provider hanya memberi persen, bukan jumlah token.</p>
+  <div class="grid" id="limits"><p class="muted">Menanyakan limit…</p></div>
+  <h2>Token</h2>
+  <div class="row tools">
+    <label>Rentang
+      <select id="range">
+        <option value="today">Hari ini</option>
+        <option value="week">7 hari terakhir</option>
+        <option value="all">Semua</option>
+      </select>
+    </label>
+  </div>
+  <div class="scroll"><table id="tokens"></table></div>
+  <p class="muted">Dari catatan Hermes di mesin ini. Dihitung per sesi menurut kapan sesi terakhir aktif, jadi obrolan panjang masuk seluruhnya ke hari terakhirnya. "Cache dibaca" jauh lebih murah terhadap limit daripada token baru.</p>
+</main>
+<script src="/app.js"></script>
+<script>
+let data = null;
+const angka = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 });
+const NAMA = { anthropic: 'Claude', 'openai-codex': 'ChatGPT (Codex)' };
+const JENDELA = { 'Current session': 'Sesi 5 jam', Session: 'Sesi 5 jam', 'Current week': 'Mingguan', Weekly: 'Mingguan' };
+
+function sisaWaktu(iso) {
+  if (!iso) return 'waktu reset tidak diketahui';
+  const menit = Math.max(0, Math.round((Date.parse(iso) - Date.now()) / 60_000));
+  const lama = menit >= 1440 ? `${Math.floor(menit / 1440)} hari ${Math.floor(menit % 1440 / 60)} jam` : menit >= 60 ? `${Math.floor(menit / 60)} jam ${menit % 60} mnt` : `${menit} mnt`;
+  return `reset ${lama} lagi (${new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })})`;
+}
+
+function limitCard(l) {
+  const card = el('article', null, { class: 'panel-card' });
+  card.append(el('h2', `${NAMA[l.provider] ?? l.provider}${l.plan ? ` · ${l.plan}` : ''}`, { style: 'margin:0' }), el('small', `dipakai: ${l.profiles.join(', ')}`));
+  if (l.error) card.append(el('p', l.error, { class: 'bad' }));
+  for (const w of l.windows) {
+    const sisa = Math.max(0, Math.round(100 - w.used));
+    const tone = sisa <= 10 ? 'bad' : sisa <= 25 ? 'wait' : 'ok';
+    const name = JENDELA[w.label] ?? w.label;
+    card.append(
+      el('p', `${name}: sisa ${sisa}%`, { class: tone, style: 'margin-bottom:4px' }),
+      el('progress', null, { class: `limit ${tone}`, max: '100', value: String(w.used), 'aria-label': `${name} terpakai ${Math.round(w.used)}%` }),
+      el('small', `terpakai ${Math.round(w.used)}% · ${sisaWaktu(w.resetsAt)}`),
+    );
+  }
+  return card;
+}
+
+function renderTokens() {
+  if (!data) return;
+  const range = $('range').value;
+  const rows = [...data.tokens].sort((a, b) => b[range].total - a[range].total).filter((r) => r.team || r[range].total);
+  const total = rows.reduce((s, r) => { for (const k in s) s[k] += r[range][k]; return s; }, { total: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
+  const KOLOM = [['total', 'Total'], ['input', 'Input baru'], ['output', 'Output'], ['cacheWrite', 'Cache ditulis'], ['cacheRead', 'Cache dibaca']];
+  const line = (name, values, cell = 'td') => {
+    const tr = el('tr');
+    tr.append(el('th', name, { scope: 'row' }), ...KOLOM.map(([k]) => el(cell, angka.format(values[k]), { title: values[k].toLocaleString('id-ID') })));
+    return tr;
+  };
+  const head = el('tr');
+  head.append(el('th', 'Profile', { scope: 'col' }), ...KOLOM.map(([, label]) => el('th', label, { scope: 'col' })));
+  $('tokens').replaceChildren(head, ...rows.map((r) => line(r.team ? r.profile : `${r.profile} (di luar tim)`, r[range])), line('Jumlah', total, 'th'));
+}
+$('range').onchange = renderTokens;
+
+async function load() {
+  if (document.hidden) return;
+  try {
+    data = await api('/api/usage');
+    $('limits').replaceChildren(...(data.limits.length ? data.limits.map(limitCard) : [el('p', 'Tidak ada provider yang bisa ditanya.', { class: 'muted' })]));
+    renderTokens();
+    $('error').textContent = '';
+  } catch {
+    $('error').textContent = 'Pemakaian tidak bisa dimuat. Sesudah memperbarui kode, restart server.';
+  }
+}
+load();
+setInterval(load, 15_000);
+document.addEventListener('visibilitychange', load);
+onData = () => {};
+connect();
+</script>
+</body>
+</html>

@@ -9,6 +9,7 @@ import { createWatcher } from './lib/watch.js';
 import { readCalendar } from './lib/calendar.js';
 import { readProgress } from './lib/progress.js';
 import { readActivity } from './lib/activity.js';
+import { limitReader, readTokens } from './lib/usage.js';
 import { BAGIAN } from './lib/revision.js';
 import { buildTodo } from './lib/todo.js';
 import { BadAudio, MAKS_REKAMAN, saveRecording } from './lib/recording.js';
@@ -21,6 +22,7 @@ const FILES = {
   '/kalender': ['kalender.html', 'text/html'],
   '/kantor': ['kantor.html', 'text/html'],
   '/rekam': ['rekam.html', 'text/html'],
+  '/pemakaian': ['pemakaian.html', 'text/html'],
   '/kantor.js': ['kantor.js', 'text/javascript'],
   '/vendor/three.min.js': ['vendor/three.min.js', 'text/javascript'],
   '/app.css': ['app.css', 'text/css'],
@@ -93,6 +95,7 @@ async function write(req, url, root, run) {
 export function createServer({ root, run, catalog = modelCatalog(), profiles = path.join(os.homedir(), '.hermes', 'profiles') }) {
   // Satu panggilan CLI dipakai bersama pembaca kartu dan progres
   let pending;
+  const limits = limitReader(run);
   const tasks = () => (pending ??= listTasks(run).finally(() => { pending = undefined; }));
   const watcher = createWatcher({
     content: () => listContent(root),
@@ -174,6 +177,7 @@ export function createServer({ root, run, catalog = modelCatalog(), profiles = p
       }
       if (url.pathname === '/api/content') return send(200, JSON.stringify(await listContent(root)), 'application/json');
       if (url.pathname === '/api/models') return json(await catalog());
+      if (url.pathname === '/api/usage') return json({ limits: await limits(), tokens: await readTokens(profiles) });
       if (url.pathname === '/api/team') return send(200, JSON.stringify(await listTeam(run)), 'application/json');
       if (url.pathname === '/api/file') {
         try {

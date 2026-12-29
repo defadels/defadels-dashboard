@@ -9,6 +9,7 @@ Node tanpa dependency, tanpa database, tanpa build. Hanya berjalan di `127.0.0.1
 > Semua screenshot memakai **data contoh**, bukan konten asli.
 
 ## Daftar isi
+- [Tim](#tim)
 - [Fitur dan tampilan](#fitur-dan-tampilan)
 - [Menjalankan](#menjalankan)
 - [Cara pakai sehari-hari](#cara-pakai-sehari-hari)
@@ -50,7 +51,7 @@ Semua halaman saling menaut dan diperbarui sendiri tanpa muat ulang.
 | Caption | caption saja | - |
 | Naskah | naskah, lalu cek fakta, lalu berhenti | rekam ulang, lalu Jalankan produser |
 
-Hasil lama disalin ke `results/versi-lama/`. Permintaan dan riwayatnya ada di `assets/revisi.md`, dan revisi bisa dibatalkan.
+Hasil lama disalin ke `results/versi-lama/rev-<nomor>/`, satu folder per revisi. Permintaan dan riwayatnya ada di `assets/revisi.md`, dan revisi bisa dibatalkan.
 
 ![Form minta revisi di panel konten](docs/screenshot/revisi.png)
 
@@ -78,6 +79,11 @@ Kantor 3D bergaya blok. Karakter bekerja di mejanya sesuai kartu Kanban dan lang
 Model, effort, provider, gateway, dan pekerjaan tiap divisi. Model bisa diganti dari sini, dengan verifikasi dan pemulihan otomatis kalau gagal. **Effort** (`low` sampai `max`, atau bawaan) berlaku mulai kartu berikutnya; `minimal` dan `ultra` tidak ditampilkan karena hanya alias.
 
 ![Halaman Tim](docs/screenshot/tim.png)
+
+### Pemakaian
+Sisa limit akun (sesi 5 jam dan mingguan) dengan waktu reset, dan token per profile untuk hari ini, 7 hari, atau semua. Limit diambil dari `hermes usage` (dashboard tidak membaca kredensial) dan diperbarui tiap 2 menit; token dibaca dari `state.db`, dicatat per sesi menurut kapan terakhir aktif. Provider hanya memberi persen, bukan jumlah token maksimum.
+
+![Halaman Pemakaian: limit dan token](docs/screenshot/pemakaian.png)
 
 ### Mode gelap
 Tema otomatis, terang, atau gelap, dengan warna brand defadels (oranye dan navy).
@@ -110,6 +116,7 @@ Supaya tidak perlu `npm start` manual:
 2. Kalau diminta rekam, buka mode rekam, rekam, lalu unggah. Lengkapi cover buku, logo, dan video referensi.
 3. Buka konten, tulis arahan bila perlu, lalu **Jalankan produser**.
 4. Pantau progres. Sesudah video jadi, tonton, lalu **minta revisi** atau upload.
+5. Sebelum menjalankan yang berat, cek **Pemakaian** supaya limit tidak habis di tengah jalan.
 
 ## Progres pengerjaan
 | Tanggal (2026) | Yang selesai |
@@ -124,11 +131,12 @@ Supaya tidak perlu `npm start` manual:
 | 29 Des | Arahan tambahan untuk produser |
 | 29 Des | Minta revisi per tahap |
 | 29 Des | Ubah effort tiap divisi |
+| 29 Des | Halaman Pemakaian: token dan limit |
 
-89 tes otomatis (`npm test`).
+100 tes otomatis (`npm test`).
 
 ## Belum selesai atau belum diuji
-- **Arahan tambahan dan revisi** baru diuji dengan server tiruan, belum dengan agent sungguhan. Untuk pemakaian pertama, cek di Kanban kartu yang dibuat produser.
+- **Arahan tambahan** dan **revisi video** sudah dipakai dengan agent sungguhan. Revisi cover, caption, dan naskah belum; cek di Kanban kartu yang dibuat produser.
 - **Layanan otomatis** (`scripts/layanan.sh`): skripnya ada, belum pernah dipasang atau diuji.
 - **Tarik-lepas file** di mode rekam belum dicoba.
 - **Higgsfield** belum tersambung ke tim produksi. **Remotion** belum punya skill; video dirender dari HTML lewat Playwright.
@@ -146,7 +154,7 @@ Supaya tidak perlu `npm start` manual:
 | Lokasi | Isi |
 |---|---|
 | `server.js` | server HTTP, rute, pemeriksaan keamanan |
-| `lib/` | pembaca konten, kalender, progres, kegiatan, tugas, revisi, rekaman, dan pemanggil CLI `hermes` |
+| `lib/` | pembaca konten, kalender, progres, kegiatan, tugas, revisi, rekaman, pemakaian, dan pemanggil CLI `hermes` |
 | `public/` | satu file HTML per halaman, `app.js`, `app.css`, `kantor.js` |
 | `public/vendor/` | three.js r149 (MIT), satu-satunya pustaka luar |
 | `test/` | tes `node:test` |

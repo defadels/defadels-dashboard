@@ -20,6 +20,7 @@ document.body.insertAdjacentHTML('afterbegin', `
     <a href="/kalender">Kalender</a>
     <a href="/kantor">Kantor</a>
     <a href="/tim">Tim</a>
+    <a href="/pemakaian">Pemakaian</a>
   </nav>
   <small id="conn" role="status">Menyambung…</small>
   <button id="theme" type="button"></button>
