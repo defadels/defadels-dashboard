@@ -105,7 +105,7 @@ for (const [x, z] of [[9.4, 9.6]]) { cyl(.08, .08, 2.6, '#22262f', x, 1.3, z); m
 box(1.1, .8, .9, '#22262f', -.2, 2.3, 10.2); cyl(.25, .25, .5, '#111318', -.2, 2.3, 9.6).rotation.x = Math.PI / 2; cyl(.07, .07, 2, '#3a3f4d', -.2, 1, 10.2);
 const board = paint(640, 360, (g, W, H) => {
   g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#1b2232'; g.font = '800 40px system-ui'; g.fillText('Alur konten', 30, 60);
-  ['Brief', 'Naskah', 'Cek fakta', 'Rekam', 'Produksi'].forEach((s, i) => { g.fillStyle = i % 2 ? '#1b2232' : '#f26a1f'; g.beginPath(); g.roundRect(30 + (i % 3) * 200, 100 + Math.floor(i / 3) * 110, 180, 80, 16); g.fill(); g.fillStyle = '#fff'; g.font = '700 28px system-ui'; g.fillText(s, 48 + (i % 3) * 200, 150 + Math.floor(i / 3) * 110); });
+  ['Brief', 'Naskah', 'Cek fakta', 'Ilustrasi', 'Rekam', 'Produksi'].forEach((s, i) => { g.fillStyle = i % 2 ? '#1b2232' : '#f26a1f'; g.beginPath(); g.roundRect(30 + (i % 3) * 200, 100 + Math.floor(i / 3) * 110, 180, 80, 16); g.fill(); g.fillStyle = '#fff'; g.font = '700 28px system-ui'; g.fillText(s, 48 + (i % 3) * 200, 150 + Math.floor(i / 3) * 110); });
 });
 box(5.4, 3.2, .2, '#aab0c4', -6.5, 3, -13.6); flat(board, 5, 2.9, -6.5, 3, -13.45);
 
@@ -186,6 +186,7 @@ const AG = [
   { id: 'copywriter', shirt: '#a56bff', pants: '#3a2c4f', hair: '#17171c', desk: [11, -6] },
   { id: 'factchecker', shirt: '#22b37a', pants: '#26354a', hair: '#a86a24', desk: [-10, 6] },
   { id: 'produksi', shirt: '#ff4f70', pants: '#20242f', hair: '#24365c', desk: [4, 6] },
+  { id: 'illustrator', shirt: '#f5c542', pants: '#33456b', hair: '#5a2d63', desk: [-17, 8] },
 ];
 const by = Object.fromEntries(AG.map((a) => [a.id, a]));
 for (const a of AG) {
@@ -250,6 +251,10 @@ for (const [i, a] of AG.entries()) {
   head.add(fm);
   box(1.24, .36, 1.22, a.hair, 0, .6, -.02, head, .16); box(1.24, .75, .34, a.hair, 0, .18, -.5, head, .14); box(.5, .22, .3, a.hair, -.25, .45, .5, head);
   if (a.id === 'produksi') { mesh(new T.TorusGeometry(.66, .08, 8, 24, Math.PI), '#111318', 0, .15, 0, head); for (const x of [-.66, .66]) box(.2, .46, .4, '#111318', x, .05, 0, head); }
+  if (a.id === 'illustrator') { // baret dan kuas di telinga
+    cyl(.66, .7, .2, '#e5484d', .08, .62, 0, head).rotation.z = -.16; cyl(.07, .07, .2, '#e5484d', .08, .8, 0, head);
+    box(.08, .08, .9, '#c98a52', .7, .1, .1, head); box(.12, .12, .2, '#1b2232', .7, .1, .62, head);
+  }
   if (a.id === 'factchecker') for (const x of [-.24, .24]) mesh(new T.TorusGeometry(.17, .035, 8, 20), '#1b2232', x, .09, .58, head);
   if (a.id === 'produser') box(.18, .62, .05, '#1b2232', 0, 2.05, .4, body);
   const armL = limb(body, -.9, 2.58, .46, 1.05, .6, a.shirt, SKIN), armR = limb(body, .9, 2.58, .46, 1.05, .6, a.shirt, SKIN);
@@ -293,8 +298,6 @@ const HOBI = [
   ...[26.5, 36.5].flatMap((x) => [34.4, 37.6].map((z) => spot(12.6, x, z, 'sofa', 'Santai di sofa', x < 31.5 ? Math.PI / 2 : -Math.PI / 2, [[31.5, 12.6], [31.5, z], [x, z]]))),
   // Kasur: masuk lewat pintu, turun lorong tengah kamar, lalu ke samping
   ...BARIS.flatMap((z) => KOLOM.map((x) => spot(12.6, x, z + 2, 'tidur', 'Tidur', 0, [[31.5, 12.6], [31.5, z + 2], [x, z + 2]]))),
-  spot(12.6, 13.6, 21, 'lari', 'Lari di treadmill'),
-  spot(12.6, 17.8, 26, 'angkat', 'Angkat beban'),
 ];
 function go(a, to) {
   if (a.spot === to) return;

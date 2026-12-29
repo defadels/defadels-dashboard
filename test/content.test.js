@@ -52,6 +52,13 @@ test('konten lama: ada video hasil tanpa brief/naskah, tidak menunggu apa pun', 
   assert.equal(c.waiting, null);
 });
 
+test('gambar dari Illustrator tampil sebagai folder sendiri, hanya kalau ada', async () => {
+  await make('1 Januari 2027/a', {});
+  assert.deepEqual(Object.keys((await one()).files), ['assets', 'references', 'results']);
+  await make('1 Januari 2027/a', { 'assets/ilustrasi/daftar.md': '', 'assets/ilustrasi/senang.png': '' });
+  assert.deepEqual((await one()).files['assets/ilustrasi'], ['daftar.md', 'senang.png']);
+});
+
 test('mp4 di subfolder results/ bukan hasil produksi', async () => {
   await make('1 Januari 2027/a', { 'results/uji/x.mp4': '' });
   assert.equal((await one()).stages.production, false);

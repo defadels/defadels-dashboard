@@ -72,6 +72,7 @@ test('revisi video: ditulis ke assets/revisi.md, kartu produser hanya minta prod
   assert.equal((await revise()).status, 200);
   assert.match(await readFile(file('assets/revisi.md'), 'utf8'), /Bagian: video[\s\S]*Teks terlalu kecil/);
   assert.match(badan(), /REVISI dari pemilik \(bagian: video\)[\s\S]*Teks terlalu kecil/);
+  assert.match(badan(), /gambar baru[\s\S]*kartu Illustrator dulu/);
   assert.match(badan(), /results\/versi-lama\/rev-\d+\//); // folder per revisi: cadangan lama tidak tertimpa
   assert.match(badan(), /idempotency-key/);
   const c = await one();

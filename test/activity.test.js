@@ -44,6 +44,10 @@ test('jawaban akhir berarti selesai; hasil alat berarti sedang berpikir', async 
   assert.deepEqual([a.busy, a.doing], [true, 'Sedang berpikir']);
 });
 
+test('membuat gambar disebut begitu', async () => {
+  assert.equal((await one([['assistant', call('image_generate', { prompt: 'rahasia' }), NOW - 5]])).doing, 'Membuat gambar');
+});
+
 test('sesi yang terputus lama tidak dianggap sibuk selamanya', async () => {
   assert.equal((await one([['assistant', call('web_search', {}), NOW - 3600]])).busy, false);
 });

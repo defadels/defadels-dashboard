@@ -45,7 +45,7 @@ test('profile utama dan profile lain ikut dihitung; tanpa state.db atau tabel = 
   new DatabaseSync(path.join(profiles, 'kosong', 'state.db')).close();
   const list = await readTokens(profiles, NOW);
   const total = Object.fromEntries(list.map((x) => [x.profile, x.all.total]));
-  assert.deepEqual(total, { produser: 0, penjadwal: 0, copywriter: 0, factchecker: 0, produksi: 0, default: 5, claude: 7, kosong: 0 });
+  assert.deepEqual(total, { produser: 0, penjadwal: 0, copywriter: 0, factchecker: 0, illustrator: 0, produksi: 0, default: 5, claude: 7, kosong: 0 });
 });
 
 const show = (provider) => `Model:   m (${provider})\nGateway: running\n`;
@@ -53,7 +53,7 @@ const jawab = JSON.stringify({ provider: 'x', plan: 'Plus', unavailable_reason: 
 let calls, gagal;
 const run = async (args) => {
   calls.push(args);
-  if (args[0] === 'profile') return show(args[2] === 'factchecker' ? 'openai-codex' : 'anthropic');
+  if (args[0] === 'profile') return show(['factchecker', 'illustrator'].includes(args[2]) ? 'openai-codex' : 'anthropic');
   if (gagal === args[1]) throw Object.assign(new Error('rc=1'), { stdout: '', stderr: 'token kedaluwarsa abc123' });
   return jawab;
 };

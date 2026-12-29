@@ -20,9 +20,9 @@ const fake = (over = {}) => async (args) => {
   return show(args[2], 'claude-x (anthropic)', 'running');
 };
 
-test('lima divisi dengan model, provider, gateway, dan jumlah tugas', async () => {
+test('enam divisi dengan model, provider, gateway, dan jumlah tugas', async () => {
   const team = await listTeam(fake());
-  assert.deepEqual(team.map((t) => t.profile), ['produser', 'penjadwal', 'copywriter', 'factchecker', 'produksi']);
+  assert.deepEqual(team.map((t) => t.profile), ['produser', 'penjadwal', 'copywriter', 'factchecker', 'illustrator', 'produksi']);
   const { role, ...produser } = team[0];
   assert.ok(role);
   assert.deepEqual(produser, { profile: 'produser', model: 'claude-x', provider: 'anthropic', gateway: 'running', effort: 'medium', tasks: { running: 1, done: 2 }, error: null });

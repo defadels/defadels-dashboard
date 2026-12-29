@@ -134,7 +134,7 @@ onData = (key) => keepFocus(() => {
   if (key === 'team') renderTeam();
   if (state.team) renderWork();
 });
-$('team').replaceChildren(...Array.from({ length: 5 }, () => el('div', null, { class: 'skeleton', 'aria-hidden': 'true' })));
+$('team').replaceChildren(...Array.from({ length: 6 }, () => el('div', null, { class: 'skeleton', 'aria-hidden': 'true' })));
 
 connect();
 </script>

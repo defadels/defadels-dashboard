@@ -25,9 +25,10 @@ Node tanpa dependency, tanpa database, tanpa build. Hanya berjalan di `127.0.0.1
 | `penjadwal` | kalender, tema, brief |
 | `copywriter` | naskah voiceover |
 | `factchecker` | cek fakta |
+| `illustrator` | maskot, ilustrasi per adegan, stiker (gambar lewat akun ChatGPT) |
 | `produksi` | video, cover, caption |
 
-Alurnya: **Brief → Naskah → Cek fakta → Rekaman (pemilik) → Produksi**. Serah-terima lewat file di `Konten/<tanggal>/<judul>/{assets,references,results}`.
+Alurnya: **Brief → Naskah → Cek fakta → Ilustrasi → Rekaman (pemilik) → Produksi**. Serah-terima lewat file di `Konten/<tanggal>/<judul>/{assets,references,results}`.
 
 ## Fitur dan tampilan
 Semua halaman saling menaut dan diperbarui sendiri tanpa muat ulang.
@@ -140,7 +141,7 @@ Supaya tidak perlu `npm start` manual:
 - **Layanan otomatis** (`scripts/layanan.sh`): skripnya ada, belum pernah dipasang atau diuji.
 - **Tarik-lepas file** di mode rekam belum dicoba.
 - **Higgsfield** belum tersambung ke tim produksi. **Remotion** belum punya skill; video dirender dari HTML lewat Playwright.
-- **Profile di luar lima divisi** belum tampil di Kantor.
+- **Profile di luar enam divisi** belum tampil di Kantor.
 
 ## Keamanan dan hal yang perlu diketahui
 - Tanpa login. Hanya `127.0.0.1`, dengan pemeriksaan `Host`, `Origin`, dan asal permintaan. **Jangan dibuka ke jaringan.**
