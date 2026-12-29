@@ -4,11 +4,12 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
 import { contentDir, listContent, readContentFile } from './lib/content.js';
-import { Conflict, PROFILES, createTask, getTask, listTasks, listTeam, runProducer, MODELS, modelCatalog, setModel } from './lib/hermes.js';
+import { Conflict, PROFILES, createTask, getTask, listTasks, listTeam, runProducer, requestRevision, cancelRevision, MODELS, modelCatalog, setModel } from './lib/hermes.js';
 import { createWatcher } from './lib/watch.js';
 import { readCalendar } from './lib/calendar.js';
 import { readProgress } from './lib/progress.js';
 import { readActivity } from './lib/activity.js';
+import { BAGIAN } from './lib/revision.js';
 import { buildTodo } from './lib/todo.js';
 import { BadAudio, MAKS_REKAMAN, saveRecording } from './lib/recording.js';
 
@@ -67,6 +68,17 @@ async function write(req, url, root, run) {
     if (note !== undefined && (typeof note !== 'string' || note.length > 2000)) throw new BadInput('arahan tambahan maksimal 2000 karakter');
     return runProducer(await folderOf(root, data.folder), run, note?.trim());
   }
+  if (url.pathname === '/api/revision') {
+    const dir = await folderOf(root, data.folder);
+    if (data.cancel === true) return cancelRevision(dir, run);
+    const { scope } = data;
+    if (!Object.hasOwn(BAGIAN, scope)) throw new BadInput('bagian revisi tidak dikenal');
+    const note = teks(data.note, 'isi revisi', 2000);
+    const { files } = (await listContent(root)).find((c) => c.id === data.folder);
+    const ada = scope === 'naskah' ? files.assets.includes('script.md') : files.results.some((n) => /\.mp4$/i.test(n));
+    if (!ada) throw new BadInput('belum ada yang bisa direvisi di bagian itu');
+    return requestRevision(dir, scope, note, run);
+  }
   if (!PROFILES.includes(data.profile)) throw new BadInput('divisi tidak dikenal');
   const title = teks(data.title, 'judul', 200);
   const body = teks(data.body, 'instruksi', 5000);
@@ -122,7 +134,7 @@ export function createServer({ root, run, catalog = modelCatalog(), profiles = p
       }
 
       const ganti = /^\/api\/team\/(\w+)\/model$/.exec(url.pathname);
-      const bisaTulis = ['/api/tasks', '/api/run-producer'].includes(url.pathname) || PROFILES.includes(ganti?.[1]);
+      const bisaTulis = ['/api/tasks', '/api/run-producer', '/api/revision'].includes(url.pathname) || PROFILES.includes(ganti?.[1]);
       if (req.method === 'POST' && ganti && !bisaTulis) return send(404, 'divisi tidak dikenal');
       if (req.method === 'POST' && bisaTulis) {
         if (!origin) return send(403, 'ditolak');

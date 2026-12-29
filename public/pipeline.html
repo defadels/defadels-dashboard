@@ -52,7 +52,7 @@ function contentCard(c) {
   const title = el('button', c.title, { type: 'button', class: 'title' });
   title.dataset.key = c.id;
   title.onclick = () => openContent(c);
-  const status = c.waiting || (c.stages.production ? 'Selesai diproduksi' : 'Belum diproduksi');
+  const status = c.waiting || (c.revision?.pending ? `Revisi ${c.revision.scope} dikerjakan tim` : c.stages.production ? 'Selesai diproduksi' : 'Belum diproduksi');
   card.append(title, el('small', c.date), el('p', status, { class: c.waiting ? 'wait' : c.stages.production ? 'ok' : 'muted' }), steps(c));
   for (const t of tasksOf(c)) {
     const p = el('p', null, { class: 'work' });
@@ -87,8 +87,9 @@ function render() {
 let open = null; // { id, stage, path, json }
 onPanelClose = () => { open = null; };
 function openContent(c, stage, path) {
-  const draft = open?.id === c.id ? open.note : undefined; // ketikan bertahan saat panel dibangun ulang
-  open = { id: c.id, stage, path, note: draft, json: JSON.stringify(c) };
+  const same = open?.id === c.id ? open : {}; // ketikan bertahan saat panel dibangun ulang
+  const draft = same.note;
+  open = { id: c.id, stage, path, note: draft, rev: same.rev, scope: same.scope, json: JSON.stringify(c) };
   const view = el('pre', null, { tabindex: '-1' });
   view.hidden = true;
   const show = async (path) => {
@@ -104,11 +105,14 @@ function openContent(c, stage, path) {
   };
   const nodes = [el('h2', c.title), el('small', c.date)];
   if (stage) nodes.push(el('p', `${stage.name}: ${stage.done ? 'file ada' : 'belum ada'}`, { class: stage.done ? 'ok' : 'wait' }));
+  if (c.revision?.pending) {
+    nodes.push(el('p', `Revisi ${c.revision.scope} belum selesai: ${c.revision.text}`, { class: 'wait' }));
+  }
   if (!c.stages.production) {
     nodes.push(el('p', c.missing.length ? `Syarat produksi yang belum ada: ${c.missing.join(', ')}` : 'Semua syarat produksi terpenuhi.'));
   }
   const go = el('button', 'Jalankan produser', { type: 'button', class: 'primary' });
-  const note = el('textarea', null, { rows: '3', maxlength: '2000', placeholder: 'Mis. pakai Remotion untuk animasinya' });
+  const note = el('textarea', null, { id: 'arahan', rows: '3', maxlength: '2000', placeholder: 'Mis. pakai Remotion untuk animasinya' });
   note.value = draft ?? '';
   note.oninput = () => { open.note = note.value; };
   if (draft === undefined && c.files.assets.includes('arahan.md')) {
@@ -130,7 +134,25 @@ function openContent(c, stage, path) {
   const actions = el('p', null, { class: 'row' });
   actions.append(go);
   if (c.stages.script && !c.stages.production) actions.append(el('a', 'Mode rekam', { class: 'go', href: `/rekam#${encodeURIComponent(c.id)}` }));
-  nodes.push(arahan, actions, view);
+  // Kalau videonya sudah jadi, "Jalankan produser" tidak mengerjakan apa pun; gantinya form revisi
+  if (!c.stages.production) nodes.push(arahan);
+  else go.remove();
+  if (c.revision?.pending) {
+    const batal = el('button', 'Batalkan revisi', { type: 'button' });
+    batal.onclick = async () => {
+      if (!(await ask('Batalkan revisi ini? File yang sudah diubah tim tidak dikembalikan.'))) return;
+      try {
+        await api('/api/revision', { folder: c.id, cancel: true });
+        toast('Revisi dibatalkan.');
+      } catch (e) {
+        toast(e.message, 'error');
+      }
+    };
+    actions.append(batal);
+  }
+  nodes.push(actions, view);
+  const revisi = revisionForm(c);
+  if (revisi) nodes.push(revisi);
   for (const [folder, files] of Object.entries(c.files)) {
     const ul = el('ul');
     for (const f of files) {
@@ -149,18 +171,46 @@ function openContent(c, stage, path) {
   if (first) show(first);
 }
 
+const BAGIAN = [['video', 'Video'], ['cover', 'Cover'], ['caption', 'Caption'], ['naskah', 'Naskah (cek fakta dan rekam ulang)']];
+
+function revisionForm(c) {
+  const jadi = c.files.results.some((f) => /\.mp4$/i.test(f));
+  const pilihan = BAGIAN.filter(([id]) => (id === 'naskah' ? c.stages.script : jadi));
+  if (!pilihan.length) return null;
+  const box = el('details', null, { class: 'revisi' });
+  box.open = jadi && !c.revision?.pending || Boolean(open.rev);
+  const scope = el('select', null, { id: 'bagian' });
+  scope.append(...pilihan.map(([id, label]) => el('option', label, { value: id })));
+  if (pilihan.some(([id]) => id === open.scope)) scope.value = open.scope;
+  scope.onchange = () => { open.scope = scope.value; };
+  const note = el('textarea', null, { id: 'revisi', rows: '4', maxlength: '2000', placeholder: 'Mis. teks di detik 10 kekecilan, perbesar' });
+  note.value = open.rev ?? '';
+  note.oninput = () => { open.rev = note.value; };
+  const label = (text, field) => { const l = el('label', text); l.append(field); return l; };
+  const send = el('button', 'Kirim revisi', { type: 'button', class: 'primary' });
+  send.onclick = async () => {
+    if (!note.value.trim()) { note.focus(); return toast('Tulis dulu apa yang perlu diubah.', 'error'); }
+    const naskah = scope.value === 'naskah' ? ' Kamu harus merekam ulang sesudah naskahnya lolos cek fakta.' : '';
+    if (await act(send, `Kirim revisi ${scope.value} untuk "${c.title}"?${naskah} Agent langsung bekerja dan memakai kuota langganan.`, '/api/revision', { folder: c.id, scope: scope.value, note: note.value })) {
+      note.value = open.rev = '';
+    }
+  };
+  box.append(el('summary', 'Minta revisi'), label('Yang direvisi', scope), label('Apa yang perlu diubah', note), send);
+  return box;
+}
+
 // Panel ikut diperbarui bila kontennya berubah, tanpa kehilangan file dan posisi gulir
 function syncPanel() {
   const c = open && state.content.find((x) => x.id === open.id);
   if (!c || JSON.stringify(c) === open.json) return;
   const top = $('panel').scrollTop;
   const active = document.activeElement;
-  const cursor = active?.tagName === 'TEXTAREA' && [active.selectionStart, active.selectionEnd];
+  const cursor = active?.tagName === 'TEXTAREA' && { id: active.id, at: [active.selectionStart, active.selectionEnd] };
   openContent(c, open.stage && { ...open.stage, done: open.stage.file ? c.files.assets.includes(open.stage.file) : open.stage.done }, open.path);
   if (cursor) {
-    const note = $('detail').querySelector('textarea');
-    note.focus();
-    note.setSelectionRange(...cursor);
+    const note = $('detail').querySelector(`#${cursor.id}`);
+    note?.focus();
+    note?.setSelectionRange(...cursor.at);
   }
   $('panel').scrollTop = top;
 }
