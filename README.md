@@ -1,16 +1,103 @@
 # defadels-dashboard
 
-Dashboard lokal untuk tim agent konten defadels di Hermes.
+Dashboard lokal untuk memantau dan mengendalikan tim agent konten **defadels** di Hermes, tanpa terminal: dari brief, naskah, cek fakta, rekaman, sampai video jadi.
+
+Node tanpa dependency, tanpa database, tanpa build. Hanya berjalan di `127.0.0.1`.
+
+![Halaman Pipeline: tugas pemilik dan progres tim](docs/screenshot/pipeline.png)
+
+> Semua screenshot memakai **data contoh**, bukan konten asli.
+
+## Daftar isi
+- [Fitur dan tampilan](#fitur-dan-tampilan)
+- [Menjalankan](#menjalankan)
+- [Cara pakai sehari-hari](#cara-pakai-sehari-hari)
+- [Progres pengerjaan](#progres-pengerjaan)
+- [Belum selesai atau belum diuji](#belum-selesai-atau-belum-diuji)
+- [Keamanan dan hal yang perlu diketahui](#keamanan-dan-hal-yang-perlu-diketahui)
+- [Struktur kode](#struktur-kode)
+
+## Tim
+| Divisi (profile Hermes) | Tugas |
+|---|---|
+| `produser` | koordinator dan pintu masuk; satu-satunya yang membuat kartu tahap berikutnya |
+| `penjadwal` | kalender, tema, brief |
+| `copywriter` | naskah voiceover |
+| `factchecker` | cek fakta |
+| `produksi` | video, cover, caption |
+
+Alurnya: **Brief → Naskah → Cek fakta → Rekaman (pemilik) → Produksi**. Serah-terima lewat file di `Konten/<tanggal>/<judul>/{assets,references,results}`.
+
+## Fitur dan tampilan
+Semua halaman saling menaut dan diperbarui sendiri tanpa muat ulang.
+
+### Pipeline
+- **Tugas kamu**: yang harus direkam, dilengkapi, diproduksi, diupload, atau diputuskan, dengan tenggat dari `kalender.md` (cadangan: H-2 untuk rekaman).
+- **Progres tim**: tahap, persen, lama, dan perkiraan sisa waktu untuk pekerjaan yang berjalan, plus notifikasi saat selesai atau terblokir. Semuanya perkiraan: produksi dari file di `results/`, divisi lain dari lama pekerjaan sebelumnya.
+- **Daftar konten**: tayang terdekat di atas, yang sudah jadi di bawah, dengan filter dan pencarian.
+
+![Daftar konten dengan status tiap tahap](docs/screenshot/pipeline-daftar.png)
+
+### Panel konten: jalankan, arahan, revisi
+- Isi file teks (`brief.md`, `script.md`, `factcheck.md`, caption) bisa dibaca langsung.
+- **Jalankan produser** dengan **arahan tambahan** opsional. Arahan diteruskan ke divisi dan disimpan di `assets/arahan.md`.
+- **Minta revisi** untuk konten yang sudah punya naskah atau video:
+
+| Pilihan | Yang dikerjakan tim | Dari pemilik |
+|---|---|---|
+| Video | render ulang video | - |
+| Cover | cover saja | - |
+| Caption | caption saja | - |
+| Naskah | naskah, lalu cek fakta, lalu berhenti | rekam ulang, lalu Jalankan produser |
+
+Hasil lama disalin ke `results/versi-lama/`. Permintaan dan riwayatnya ada di `assets/revisi.md`, dan revisi bisa dibatalkan.
+
+![Form minta revisi di panel konten](docs/screenshot/revisi.png)
+
+### Rekam
+Teleprompter dari bagian "Teks voiceover" di `script.md` (spasi untuk mulai atau jeda, ukuran huruf dan durasi bisa diatur), catatan ejaan dari cek fakta, dan unggah rekaman langsung ke `assets/`. Selain `.m4a` diubah dengan `afconvert`; file lama tidak ditimpa.
+
+![Mode rekam dengan teleprompter](docs/screenshot/rekam.png)
+
+### Kanban
+Kartu per status, riwayat run, log, dan form buat kartu.
+
+![Kanban tim](docs/screenshot/kanban.png)
+
+### Kalender
+Tampilan bulanan dari `Konten/kalender.md`. Hanya baca; yang mengubahnya Penjadwal.
+
+![Kalender konten](docs/screenshot/kalender.png)
+
+### Kantor virtual
+Kantor 3D bergaya blok. Karakter bekerja di mejanya sesuai kartu Kanban dan langkah terakhir agent. Yang menganggur berkeliaran di pantry, ruang game, ping pong, gym, ruang santai, dan kamar tidur (hiasan, bukan kegiatan agent). Ada mode malam, dan kamera bisa mengikuti satu karakter.
+
+![Kantor virtual 3D](docs/screenshot/kantor.png)
+
+### Tim
+Model, provider, gateway, dan pekerjaan tiap divisi. Model bisa diganti dari sini, dengan verifikasi dan pemulihan otomatis kalau gagal.
+
+![Halaman Tim](docs/screenshot/tim.png)
+
+### Mode gelap
+Tema otomatis, terang, atau gelap, dengan warna brand defadels (oranye dan navy).
+
+![Pipeline dalam mode gelap](docs/screenshot/mode-gelap.png)
 
 ## Menjalankan
-Butuh Node 22+ dan perintah `hermes` di PATH. Tanpa `npm install`.
+Butuh Node 22.13+ dan perintah `hermes` di PATH. Tanpa `npm install`. Gateway Hermes harus menyala supaya kartu dikerjakan. Unggah rekaman memakai `afinfo` dan `afconvert` bawaan macOS.
 
     npm start   # http://127.0.0.1:4317
     npm test
 
-`PORT` (bawaan 4317) dan `KONTEN_ROOT` (bawaan `~/Project/defadels/Konten`) bisa diubah lewat environment.
+| Environment | Bawaan |
+|---|---|
+| `PORT` | `4317` |
+| `KONTEN_ROOT` | `~/Project/defadels/Konten` |
 
-## Layanan otomatis (macOS)
+Sesudah `git pull` atau mengubah `server.js` atau `lib/`, **restart server**. Halaman di `public/` langsung berubah, jadi server lama bisa menampilkan form baru tetapi mengabaikan isinya.
+
+### Layanan otomatis (macOS)
 Supaya tidak perlu `npm start` manual:
 
     sh scripts/layanan.sh pasang   # menyala saat login, hidup lagi kalau mati
@@ -18,25 +105,49 @@ Supaya tidak perlu `npm start` manual:
     sh scripts/layanan.sh status
     sh scripts/layanan.sh lepas
 
-## Isi
-Halaman yang diperbarui sendiri (`/pipeline`, `/kanban`, `/kalender`, `/tim`) dan saling menaut.
+## Cara pakai sehari-hari
+1. Buka Pipeline dan kerjakan **Tugas kamu** dari atas.
+2. Kalau diminta rekam, buka mode rekam, rekam, lalu unggah. Lengkapi cover buku, logo, dan video referensi.
+3. Buka konten, tulis arahan bila perlu, lalu **Jalankan produser**.
+4. Pantau progres. Sesudah video jadi, tonton, lalu **minta revisi** atau upload.
 
-- **Progres**: di Pipeline, tiap pekerjaan yang berjalan menampilkan tahap, persen, dan sisa waktu. Semuanya perkiraan: produksi dari file di `results/`, divisi lain dari lama pekerjaan sebelumnya.
-- **Tugas kamu** (atas Pipeline): yang harus direkam, dilengkapi, diproduksi, diupload, atau diputuskan, dengan tenggat dari tabel tenggat `kalender.md` (cadangan: H-2 untuk rekaman).
-- **Arahan tambahan** (panel konten, opsional): ikut dikirim ke kartu produser untuk diteruskan ke divisi, dan disimpan di `assets/arahan.md` sehingga terisi lagi saat dijalankan ulang. Dikosongkan = file dihapus.
-- **Minta revisi** (panel konten): pilih video, cover, caption, atau naskah. Tim hanya mengulang dari tahap itu; hasil lama disalin ke `results/versi-lama/`. Revisi naskah perlu cek fakta dan rekaman baru. Permintaan dan riwayatnya ada di `assets/revisi.md`; status selesai dibaca dari umur file.
-- **Rekam**: teleprompter dari bagian "Teks voiceover" di `script.md`, lalu unggah rekaman ke `assets/`. Selain `.m4a` diubah dengan `afconvert`; file lama tidak ditimpa.
-- **Kantor**: kantor virtual 3D. Yang tidak punya tugas berkeliaran di pantry, ruang game, dua meja ping pong, ruang santai, kamar tidur (10 kasur), dan gym (hiasan, bukan kegiatan agent). Karakter lain bergerak mengikuti kartu Kanban dan langkah terakhir di `state.db` tiap profile (dibaca saja; hanya jenis kegiatan dan nama file yang ditampilkan). 3D memakai three.js r149 di `public/vendor/`.
-- **Kalender**: tampilan bulanan dari `Konten/kalender.md` (hanya baca; diubah oleh Penjadwal).
-- **Pipeline**: tahap tiap konten, yang menunggu kamu, isi file teks, tombol Jalankan produser.
-- **Kanban**: kartu per status, riwayat, log, buat kartu.
-- **Tim**: model, provider, gateway tiap divisi; ganti model.
+## Progres pengerjaan
+| Tanggal (2026) | Yang selesai |
+|---|---|
+| 23 Des | Pipeline, Tim, Kanban, Jalankan produser, ganti model dengan verifikasi |
+| 23 Des | Gaya brand, mode gelap, review keamanan pertama |
+| 23 Des | Halaman terpisah dengan pembaruan langsung (SSE), Kalender |
+| 25 Des | Progres tim langsung dengan persen dan perkiraan sisa waktu |
+| 26 Des | Kantor virtual 3D dan ruang istirahat; kalender membaca format Penjadwal |
+| 27 Des | Tugas kamu, mode rekam dan unggah, urutan tayang, skrip layanan; perbaikan hasil review |
+| 27 Des | Ruang game, ping pong, gym, dan kamar tidur diperbesar |
+| 29 Des | Arahan tambahan untuk produser |
+| 29 Des | Minta revisi per tahap |
 
-## Perlu diketahui
-- Jalankan produser, Buat kartu, dan Ganti model memakai kuota langganan.
+89 tes otomatis (`npm test`).
+
+## Belum selesai atau belum diuji
+- **Arahan tambahan dan revisi** baru diuji dengan server tiruan, belum dengan agent sungguhan. Untuk pemakaian pertama, cek di Kanban kartu yang dibuat produser.
+- **Layanan otomatis** (`scripts/layanan.sh`): skripnya ada, belum pernah dipasang atau diuji.
+- **Tarik-lepas file** di mode rekam belum dicoba.
+- **Higgsfield** belum tersambung ke tim produksi. **Remotion** belum punya skill; video dirender dari HTML lewat Playwright.
+- **Profile di luar lima divisi** belum tampil di Kantor.
+
+## Keamanan dan hal yang perlu diketahui
+- Tanpa login. Hanya `127.0.0.1`, dengan pemeriksaan `Host`, `Origin`, dan asal permintaan. **Jangan dibuka ke jaringan.**
+- Perintah `hermes` dijalankan tanpa shell; path dibatasi ke folder konten yang terdaftar.
+- Dari `state.db` tiap profile hanya dibaca jenis kegiatan dan nama file, bukan isi percakapan.
+- Jalankan produser, Kirim revisi, Buat kartu, dan Ganti model **memakai kuota langganan**.
 - **Jangan unblock kartu yang asetnya belum lengkap.** Hermes bisa melemparnya ke `triage` lalu menjalankannya berulang. Lengkapi aset, lalu tekan Jalankan produser (kartu lama diarsipkan).
-- Ganti model dicoba sekali ke provider; kalau gagal, konfigurasi lama dipulihkan.
 - Daftar model memanggil fungsi internal Hermes. Bila pembaruan Hermes merusaknya, tampil daftar cadangan.
-- Hanya untuk mesin sendiri: tanpa login, hanya `127.0.0.1`. Jangan dibuka ke jaringan.
 
-Rancangan: `docs/rancangan.md`, `docs/halaman.md`. Urutan kerja: `docs/todo.md`.
+## Struktur kode
+| Lokasi | Isi |
+|---|---|
+| `server.js` | server HTTP, rute, pemeriksaan keamanan |
+| `lib/` | pembaca konten, kalender, progres, kegiatan, tugas, revisi, rekaman, dan pemanggil CLI `hermes` |
+| `public/` | satu file HTML per halaman, `app.js`, `app.css`, `kantor.js` |
+| `public/vendor/` | three.js r149 (MIT), satu-satunya pustaka luar |
+| `test/` | tes `node:test` |
+| `scripts/layanan.sh` | layanan launchd |
+| `docs/` | rancangan (`rancangan.md`, `halaman.md`), urutan kerja (`todo.md`), mockup, screenshot |
