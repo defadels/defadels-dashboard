@@ -72,7 +72,7 @@ Tampilan bulanan dari `Konten/kalender.md`. Hanya baca; yang mengubahnya Penjadw
 ![Kalender konten](docs/screenshot/kalender.png)
 
 ### Kantor virtual
-Kantor 3D bergaya blok. Karakter bekerja di mejanya sesuai kartu Kanban dan langkah terakhir agent. Yang menganggur berkeliaran di pantry, ruang game, ping pong, gym, ruang santai, dan kamar tidur (hiasan, bukan kegiatan agent). Ada mode malam, dan kamera bisa mengikuti satu karakter.
+Kantor 3D bergaya blok. Karakter bekerja di mejanya sesuai kartu Kanban dan langkah terakhir agent. Yang menganggur berkeliaran di pantry, ruang game, ping pong, gym, ruang santai, dan kamar tidurnya sendiri (tiap karyawan punya kamar bernama; hiasan, bukan kegiatan agent). Ada mode malam, dan kamera bisa mengikuti satu karakter.
 
 ![Kantor virtual 3D](docs/screenshot/kantor.png)
 
@@ -133,6 +133,7 @@ Supaya tidak perlu `npm start` manual:
 | 29 Des | Minta revisi per tahap |
 | 29 Des | Ubah effort tiap divisi |
 | 29 Des | Halaman Pemakaian: token dan limit |
+| 29 Des | Kantor: kamar sendiri untuk tiap karyawan, pantry diperlebar |
 
 100 tes otomatis (`npm test`).
 

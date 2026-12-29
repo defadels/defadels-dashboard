@@ -91,17 +91,23 @@ function plant(x, z, s = 1) {
   for (const [dx, dy, dz, r] of [[0, 1.6, 0, .75], [-.5, 1.25, .2, .5], [.5, 1.3, -.1, .55], [0, 2.3, .1, .45]]) mesh(new T.IcosahedronGeometry(r * s, 0), '#2f9e5f', x + dx * s, dy * s, z + dz * s);
 }
 plant(-19.5, -12.5, 1.3); plant(19.5, -12.5); plant(-19.5, 12.5); plant(7, -12.5, .9);
-// Pantry dan ruang santai
-box(9, .06, 8, '#2b3b63', 15, .04, 6.5);
-box(5.5, .9, 1.6, '#f26a1f', 15.5, .8, 10); box(5.5, 1.5, .5, '#d9540f', 15.5, 1.7, 10.7); for (const x of [13, 18]) box(.6, 1.4, 1.8, '#d9540f', x, 1.1, 10);
-box(3, 2, 1.4, '#7a5a3c', 18.2, 1, 3); box(1.2, 1.3, 1, '#2b2f3a', 18.2, 2.65, 3); box(.3, .1, .05, '#4ade80', 18.2, 2.9, 3.52);
-const cup = cyl(.22, .18, .42, '#ffffff', 17.3, 2.22, 3.3);
-const steam = [0, 1, 2].map((i) => mesh(new T.SphereGeometry(.11, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true }), 17.3, 2.6, 3.3));
-flat(sign('PANTRY', '#1b2232', '#ffffff', 3, 1, 72), 3, 1, 15.5, 2.9, 10.98);
+// Pantry: konter di kanan, bar di depan, meja makan di tengah
+box(12.8, .06, 10.2, '#2b3b63', 14.4, .04, 6.5);
+box(10, .9, 1.6, '#f26a1f', 14.6, .8, 10.4); box(10, 1.5, .4, '#d9540f', 14.6, 1.2, 11.15);
+box(1.6, 1.9, 7.6, '#7a5a3c', 19.8, .95, 5.6); box(1.75, .14, 7.75, '#f4f1ea', 19.8, 1.95, 5.6);
+box(1.2, 1.3, 1, '#2b2f3a', 19.8, 2.65, 3); box(.05, .1, .3, '#4ade80', 19.17, 2.9, 3);
+box(.9, .08, 1.3, '#aab0c4', 19.8, 2.06, 6.4); cyl(.07, .07, .7, '#aab0c4', 20.2, 2.35, 6.4);
+box(1.7, 4, 1.6, '#e6e9f2', 19.8, 2, 10.4); box(.08, 1.2, .12, '#6b7080', 18.9, 2.6, 10);
+box(4, .24, 2.6, '#c98a52', 13.5, 1.6, 5.5); box(.5, 1.5, .5, '#3a3f4d', 13.5, .75, 5.5);
+const KURSI_MAKAN = [[12.4, 3.2, 0, [[12.4, 0], [12.4, 3.2]]], [14.6, 3.2, 0, [[14.6, 0], [14.6, 3.2]]], [12.4, 7.8, Math.PI, [[10, 0], [10, 7.8], [12.4, 7.8]]], [14.6, 7.8, Math.PI, [[17, 0], [17, 7.8], [14.6, 7.8]]]];
+for (const [x, z, yaw] of KURSI_MAKAN) { box(1.5, .22, 1.4, '#2b2f3a', x, 1.05, z); box(1.5, 1.5, .22, '#2b2f3a', x, 1.85, z + (yaw ? .7 : -.7)); cyl(.12, .12, 1, '#6b7080', x, .5, z); }
+const cup = cyl(.22, .18, .42, '#ffffff', 19.4, 2.23, 4.2);
+const steam = [0, 1, 2].map(() => mesh(new T.SphereGeometry(.11, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true }), 19.4, 2.6, 4.2));
+flat(sign('PANTRY', '#1b2232', '#ffffff', 3, 1, 72), 3, 1, 14.6, 1.25, 11.37);
 // Rak buku (cek fakta), studio (produksi), papan tulis
 box(5, 3.6, .8, '#8c5a31', -18, 1.8, 2).rotation.y = Math.PI / 2;
 for (let r = 0; r < 3; r++) for (let i = 0; i < 11; i++) box(.3, .75 + (i % 3) * .1, .5, ['#e5484d', '#3b82f6', '#f5c542', '#35c48b', '#b57bff'][(i + r) % 5], -17.5, .75 + r * 1.15, .1 + i * .38);
-for (const [x, z] of [[9.4, 9.6]]) { cyl(.08, .08, 2.6, '#22262f', x, 1.3, z); mesh(new T.TorusGeometry(.8, .14, 10, 28), new T.MeshBasicMaterial({ color: 0xfff2c4 }), x, 3, z).rotation.y = -.5; }
+for (const [x, z] of [[7.7, 10]]) { cyl(.08, .08, 2.6, '#22262f', x, 1.3, z); mesh(new T.TorusGeometry(.8, .14, 10, 28), new T.MeshBasicMaterial({ color: 0xfff2c4 }), x, 3, z).rotation.y = -.5; }
 box(1.1, .8, .9, '#22262f', -.2, 2.3, 10.2); cyl(.25, .25, .5, '#111318', -.2, 2.3, 9.6).rotation.x = Math.PI / 2; cyl(.07, .07, 2, '#3a3f4d', -.2, 1, 10.2);
 const board = paint(640, 360, (g, W, H) => {
   g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#1b2232'; g.font = '800 40px system-ui'; g.fillText('Alur konten', 30, 60);
@@ -149,25 +155,38 @@ for (let i = 0; i < 5; i++) cyl(.4, .4, .9, '#14161f', 8, 1.4, 31.6 + i * 1.2).r
 box(1.6, .6, 1.5, '#3b82f6', -16, .55, 1.7); box(1.6, 1.6, .35, '#2f66c4', -16, 1.6, .95);
 plant(-20, 39.5, 1.2); plant(-8.4, 39.5, .8); plant(8.4, 40, .8); plant(20, 40.5, .9);
 
-/* ---------- kamar tidur ---------- */
-const BARIS = [-9, -2, 5, 18, 25], KOLOM = [26, 37];
+/* ---------- kamar tidur: satu kamar per karyawan ---------- */
 box(22, .5, 56, '#d9c39a', 32, -.25, 14);
-box(20.6, .06, 42.6, '#3f4a7c', 32.3, .035, 8);
+box(20.6, .06, 43.9, '#3f4a7c', 32.3, .035, 8.25);
 box(22, 7, .6, '#cfd4ee', 32, 3.5, -14); box(22, .5, .8, '#f26a1f', 32, 7.2, -14);
 flat(sign('KAMAR TIDUR', '#1b2232', '#ffffff', 8, 1, 82), 9, 1.15, 32, 5.6, -13.65);
 for (const x of [25, 39]) flat(windowTex, 4.4, 2.6, x, 3, -13.65);
-// Sekat setengah tinggi dengan pintu selebar lorong
-for (const [z, d] of [[-2.5, 23], [29, 26]]) { box(.5, 1.6, d, '#f4f1ea', 21.3, .8, z); box(.65, .18, d, '#f26a1f', 21.3, 1.65, z); }
-const SELIMUT = ['#f26a1f', '#3b9dff', '#a56bff', '#22b37a', '#ff4f70'];
-BARIS.forEach((z, baris) => KOLOM.forEach((x) => {
+const sekat = (w, h, d, x, z) => { box(w, h, d, '#f4f1ea', x, h / 2, z); box(w + .1, .16, d + .1, '#f26a1f', x, h + .06, z); };
+// Dinding luar; pintu masuk sayap ada di antara z 9,6 dan 15,6
+for (const [z0, z1] of [[-13.7, 9.6], [15.6, 42]]) sekat(.4, 1.6, z1 - z0, 21.3, (z0 + z1) / 2);
+sekat(.4, 1.6, 43.9, 42.9, 8.25);
+// Kamar di kiri dan kanan lorong (x 32): dua baris di belakang pintu masuk, satu di depan
+const KAMAR = [['produser', -13.7, -2.2], ['copywriter', -2.2, 9.6], ['illustrator', 15.6, 30.2]]
+  .flatMap(([kiri, z0, z1], i) => [[kiri, z0, z1, -1], [['penjadwal', 'factchecker', 'produksi'][i], z0, z1, 1]])
+  .map(([id, z0, z1, sisi]) => ({ id, z0, z1, sisi, x: 32 + sisi * 8, z: z0 + 3.6 })); // x, z = pusat kasur
+sekat(9, 1.6, .4, 25.8, 15.6); sekat(9, 1.6, .4, 38.4, 15.6);
+function isiKamar({ id, z0, z1, sisi, x, z }, warna) {
+  const tengah = 32 + sisi * 6.2, lorong = 32 + sisi * 1.7, lebar = sisi < 0 ? 9 : 9.4;
+  const x0 = sisi < 0 ? 25.8 : 38.4; // pusat lebar kamar
+  box(lebar - .5, .05, z1 - z0 - .5, warna, x0, .08, (z0 + z1) / 2).material = new T.MeshStandardMaterial({ color: new T.Color(warna).convertSRGBToLinear(), transparent: true, opacity: .32 });
+  sekat(lebar, 1.1, .4, x0, z1);
+  // dinding lorong dengan pintu selebar 3,4 di depan kaki kasur
+  for (const [a, b] of [[z0, z + .3], [z + 3.7, z1]]) if (b - a > .2) sekat(.4, 1.6, b - a, lorong, (a + b) / 2);
+  flat(sign(id.toUpperCase(), '#1b2232', '#ffffff', 4, 1, 54), 3.4, .85, x0, .65, z1 + .23);
   box(3.6, .7, 5.4, '#8c5a31', x, .4, z); box(3.4, .3, 5.2, '#f4f1ea', x, .9, z);
-  box(3.45, .34, 1.7, SELIMUT[baris], x, .95, z + 1.75); box(2.2, .3, 1.1, '#ffffff', x, 1.15, z - 1.8);
+  box(3.45, .34, 1.7, warna, x, .95, z + 1.75); box(2.2, .3, 1.1, '#ffffff', x, 1.15, z - 1.8);
   box(3.8, 2, .28, '#8c5a31', x, 1, z - 2.85);
-  const luar = x < 31.5 ? -2.6 : 2.6;
-  box(1.1, 1, 1.1, '#c98a52', x + luar, .5, z - 1.9); cyl(.09, .09, .5, '#2b2f3a', x + luar, 1.25, z - 1.9);
-  mesh(new T.ConeGeometry(.45, .5, 16), new T.MeshBasicMaterial({ color: 0xffe9a8 }), x + luar, 1.7, z - 1.9);
-}));
-plant(23, 29, 1); plant(41.5, 29, 1); plant(41.5, 11.5, .9);
+  const meja = x - sisi * 2.6;
+  box(1.1, 1, 1.1, '#c98a52', meja, .5, z - 1.9); cyl(.09, .09, .5, '#2b2f3a', meja, 1.25, z - 1.9);
+  mesh(new T.ConeGeometry(.45, .5, 16), new T.MeshBasicMaterial({ color: 0xffe9a8 }), meja, 1.7, z - 1.9);
+  box(2.2, 2.8, 1, '#a9713f', tengah - sisi * 2.6, 1.4, z0 + .9); box(.08, 2.4, .08, '#5a3a20', tengah - sisi * 2.6, 1.4, z0 + 1.42);
+  plant(32 + sisi * 10, z1 - 1.3, .55);
+}
 // Ruang santai di depan kamar: sofa berhadapan, pintu di tengah sekat
 box(20.6, .06, 11.4, '#8a5a44', 32.3, .04, 36);
 for (const [x, d] of [[25.3, 8], [39, 8]]) { box(d, 1.5, .4, '#f4f1ea', x, .75, 30.2); box(d, .18, .55, '#f26a1f', x, 1.55, 30.2); }
@@ -189,6 +208,7 @@ const AG = [
   { id: 'illustrator', shirt: '#f5c542', pants: '#33456b', hair: '#5a2d63', desk: [-17, 8] },
 ];
 const by = Object.fromEntries(AG.map((a) => [a.id, a]));
+for (const k of KAMAR) isiKamar(k, by[k.id].shirt);
 for (const a of AG) {
   const [x, z] = a.desk;
   box(7, .06, 5.6, a.shirt, x, .035, z - .4).material = new T.MeshStandardMaterial({ color: new T.Color(a.shirt).convertSRGBToLinear(), transparent: true, opacity: .32 });
@@ -281,9 +301,10 @@ for (const [i, a] of AG.entries()) {
 // Dua lorong (z 0 dan z 12,6) disambung gang di x -3; tiap tempat punya "gerbang" dari lorongnya
 const spot = (lane, x, z, pose, label, yaw = 0, gate) => ({ lane, pose, label, yaw, gate: gate ?? [[x, lane], [x, z]] });
 const HOBI = [
-  spot(0, 12.4, 3.8, 'kopi', 'Ngopi di pantry'),
-  spot(0, 14.8, 4.8, 'kopi', 'Ngobrol di pantry', -.6),
-  spot(0, 13, 7, 'kopi', 'Seduh kopi', .5),
+  spot(0, 17.9, 3, 'kopi', 'Seduh kopi', Math.PI / 2),
+  spot(0, 17.9, 6.4, 'kopi', 'Cuci cangkir', Math.PI / 2),
+  spot(0, 16.6, 8.7, 'kopi', 'Ngopi di bar', 0, [[17, 0], [17, 8.7], [16.6, 8.7]]),
+  ...KURSI_MAKAN.map(([x, z, yaw, gate]) => spot(0, x, z, 'makan', 'Ngemil di pantry', yaw, gate)),
   spot(0, -16, 1.9, 'baca', 'Baca buku'),
   // Ruang game: lewat lorong tengah ruangan di x -12
   ...[18, 21.5, 25].map((z) => spot(12.6, -15.6, z, 'game', 'Main game', -Math.PI / 2, [[-12, 12.6], [-12, z], [-15.6, z]])),
@@ -296,8 +317,8 @@ const HOBI = [
   spot(12.6, 18, 34.4, 'tinju', 'Latihan samsak', 0, [[20, 12.6], [20, 34.4], [18, 34.4]]),
   // Ruang santai: lewat pintu kamar, lurus ke depan
   ...[26.5, 36.5].flatMap((x) => [34.4, 37.6].map((z) => spot(12.6, x, z, 'sofa', 'Santai di sofa', x < 31.5 ? Math.PI / 2 : -Math.PI / 2, [[31.5, 12.6], [31.5, z], [x, z]]))),
-  // Kasur: masuk lewat pintu, turun lorong tengah kamar, lalu ke samping
-  ...BARIS.flatMap((z) => KOLOM.map((x) => spot(12.6, x, z + 2, 'tidur', 'Tidur', 0, [[31.5, 12.6], [31.5, z + 2], [x, z + 2]]))),
+  // Kasur: lewat lorong kamar, masuk pintu kamar sendiri
+  ...KAMAR.map(({ id, x, z }) => ({ ...spot(12.6, x, z + 2, 'tidur', 'Tidur', 0, [[32, 12.6], [32, z + 2], [x, z + 2]]), owner: id })),
 ];
 function go(a, to) {
   if (a.spot === to) return;
@@ -308,10 +329,10 @@ function go(a, to) {
 }
 function pick(a) {
   const terpakai = new Set(AG.filter((o) => o !== a).map((o) => o.spot));
-  const kosong = HOBI.filter((h) => h !== a.spot && !terpakai.has(h));
+  const kosong = HOBI.filter((h) => h !== a.spot && !terpakai.has(h) && (!h.owner || h.owner === a.id));
   // Ping pong butuh lawan: kalau satu sisi sudah terisi, sisi lain lebih sering dipilih
   const lawan = kosong.find((h) => h.pose === 'pingpong' && [...terpakai].some((o) => o.pose === 'pingpong' && o.meja === h.meja));
-  // Kasurnya banyak, jadi peluang tidur ditetapkan supaya tidak semua orang tidur
+  // Kasur cuma milik sendiri, jadi peluang tidur ditetapkan tersendiri
   const kasur = kosong.filter((h) => h.pose === 'tidur');
   const dari = kasur.length && Math.random() < .3 ? kasur : kosong.filter((h) => h.pose !== 'tidur');
   const pilih = lawan && Math.random() < .6 ? lawan : dari[Math.floor(Math.random() * dari.length)];
@@ -481,6 +502,7 @@ function animate(a, dt, t) {
     if (a.state === 'kerja') { armL = -1.15 + Math.sin(t * 17 + a.i) * .16; armR = -1.15 - Math.sin(t * 17 + a.i) * .16; headX = .1; headY = Math.sin(t * .7 + a.i) * .18; }
     else if (a.state === 'blokir') { armR = -2.9 + Math.sin(t * 6) * .25; armL = -.5; headY = Math.sin(t * 1.5) * .35; }
   } else if (pose === 'kopi') { headY = idle * .4; armR = -1 + Math.sin(t * 1.3 + a.i) * .5; }
+  else if (pose === 'makan') { y = -.02; legL = legR = -1.5; armL = -.9; armR = -1.3 + Math.sin(t * 1.3 + a.i) * .5; headY = idle * .4; }
   else if (pose === 'baca') { y = -.35; legL = legR = -1.5; armL = armR = -1.2; headX = .3; }
   else if (pose === 'game') { y = -.6; legL = legR = -1.45; armL = -1 + Math.sin(t * 19 + a.i) * .08; armR = -1 - Math.sin(t * 23) * .08; headY = Math.sin(t * .9 + a.i) * .15; }
   else if (pose === 'arcade') { armL = -1.3 + Math.sin(t * 20) * .2; armR = -1.3 - Math.sin(t * 15) * .25; y = Math.abs(Math.sin(t * 3)) * .06; }
@@ -494,7 +516,7 @@ function animate(a, dt, t) {
   if (a.cheer > 0) { a.cheer -= dt; if (!walking) { y = Math.abs(Math.sin(t * 9)) * .8; armL = armR = -2.8; lie = 0; } }
   if (a.state === 'antar') armL = armR = -1.3;
   a.paper.visible = a.state === 'antar';
-  for (const [name, list] of Object.entries(a.props)) list.forEach((o) => { o.visible = name === pose; });
+  for (const [name, list] of Object.entries(a.props)) list.forEach((o) => { o.visible = name === (pose === 'makan' ? 'kopi' : pose); });
   for (const [o, v] of [[a.legL, legL], [a.legR, legR], [a.armL, armL], [a.armR, armR], [a.body, lie]]) ease(o.rotation, 'x', v, s);
   ease(a.body.position, 'y', y, s); ease(a.head.rotation, 'y', headY, s); ease(a.head.rotation, 'x', headX, s);
   a.fm.material.map = a.state === 'blokir' ? FACES.bingung : pose === 'tidur' || (t + a.i * 1.3) % 3.6 < .13 ? FACES.kedip : FACES.biasa;
@@ -547,7 +569,7 @@ renderer.setAnimationLoop(() => {
     const duel = AG.filter((a) => !a.path.length && a.spot.meja === meja && a.spot.pose === 'pingpong').length === 2;
     b.position.set(duel ? Math.asin(Math.sin(t * 5 - Math.PI / 2)) / (Math.PI / 2) * 3 : -.8, duel ? 2.2 + Math.abs(Math.cos(t * 5)) * .9 : 2, MEJA_PINGPONG[meja]);
   });
-  steam.forEach((s, i) => { const k = (t * .6 + i / 3) % 1; s.position.y = 2.5 + k; s.position.x = 17.3 + Math.sin(k * 6 + i) * .12; s.material.opacity = .6 * (1 - k); });
+  steam.forEach((s, i) => { const k = (t * .6 + i / 3) % 1; s.position.y = 2.5 + k; s.position.x = cup.position.x + Math.sin(k * 6 + i) * .12; s.material.opacity = .6 * (1 - k); });
   if (follow) view.target.copy(by[follow].root.position).setY(2.2); else view.target.set(11, 0, 16);
   const s = 1 - Math.exp(-dt * 4);
   ease(now, 'yaw', view.yaw, s); ease(now, 'pitch', view.pitch, s); ease(now, 'dist', view.dist, s); now.target.lerp(view.target, s);
