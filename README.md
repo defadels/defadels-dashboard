@@ -23,6 +23,7 @@ Halaman yang diperbarui sendiri (`/pipeline`, `/kanban`, `/kalender`, `/tim`) da
 
 - **Progres**: di Pipeline, tiap pekerjaan yang berjalan menampilkan tahap, persen, dan sisa waktu. Semuanya perkiraan: produksi dari file di `results/`, divisi lain dari lama pekerjaan sebelumnya.
 - **Tugas kamu** (atas Pipeline): yang harus direkam, dilengkapi, diproduksi, diupload, atau diputuskan, dengan tenggat dari tabel tenggat `kalender.md` (cadangan: H-2 untuk rekaman).
+- **Arahan tambahan** (panel konten, opsional): ikut dikirim ke kartu produser untuk diteruskan ke divisi, dan disimpan di `assets/arahan.md` sehingga terisi lagi saat dijalankan ulang. Dikosongkan = file dihapus.
 - **Rekam**: teleprompter dari bagian "Teks voiceover" di `script.md`, lalu unggah rekaman ke `assets/`. Selain `.m4a` diubah dengan `afconvert`; file lama tidak ditimpa.
 - **Kantor**: kantor virtual 3D. Yang tidak punya tugas berkeliaran di pantry, ruang game, dua meja ping pong, ruang santai, kamar tidur (10 kasur), dan gym (hiasan, bukan kegiatan agent). Karakter lain bergerak mengikuti kartu Kanban dan langkah terakhir di `state.db` tiap profile (dibaca saja; hanya jenis kegiatan dan nama file yang ditampilkan). 3D memakai three.js r149 di `public/vendor/`.
 - **Kalender**: tampilan bulanan dari `Konten/kalender.md` (hanya baca; diubah oleh Penjadwal).

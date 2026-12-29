@@ -87,7 +87,8 @@ function render() {
 let open = null; // { id, stage, path, json }
 onPanelClose = () => { open = null; };
 function openContent(c, stage, path) {
-  open = { id: c.id, stage, path, json: JSON.stringify(c) };
+  const draft = open?.id === c.id ? open.note : undefined; // ketikan bertahan saat panel dibangun ulang
+  open = { id: c.id, stage, path, note: draft, json: JSON.stringify(c) };
   const view = el('pre', null, { tabindex: '-1' });
   view.hidden = true;
   const show = async (path) => {
@@ -107,14 +108,29 @@ function openContent(c, stage, path) {
     nodes.push(el('p', c.missing.length ? `Syarat produksi yang belum ada: ${c.missing.join(', ')}` : 'Semua syarat produksi terpenuhi.'));
   }
   const go = el('button', 'Jalankan produser', { type: 'button', class: 'primary' });
+  const note = el('textarea', null, { rows: '3', maxlength: '2000', placeholder: 'Mis. pakai Remotion untuk animasinya' });
+  note.value = draft ?? '';
+  note.oninput = () => { open.note = note.value; };
+  if (draft === undefined && c.files.assets.includes('arahan.md')) {
+    note.disabled = go.disabled = true; // jangan sampai terkirim kosong sebelum arahan lama terbaca
+    fetch('/api/file?path=' + encodeURIComponent(`${c.id}/assets/arahan.md`)).then(async (res) => {
+      if (!res.ok) throw new Error();
+      note.value = (await res.text()).trim();
+      note.disabled = false;
+    }).catch(() => toast('Arahan tersimpan tidak terbaca; file-nya tidak akan diubah.', 'error'))
+      .finally(() => { go.disabled = false; });
+  }
+  const arahan = el('label', 'Arahan tambahan (opsional)');
+  arahan.append(note);
   go.onclick = () => {
+    const extra = !note.disabled && note.value.trim() ? ' Arahan tambahanmu ikut dikirim.' : '';
     const kurang = c.stages.fact === 'lolos' && !c.stages.production && c.missing.length ? ` Aset belum lengkap (${c.missing.join(', ')}), jadi produser hanya akan berhenti di gerbang.` : '';
-    act(go, `Jalankan produser untuk "${c.title}"?${kurang} Agent langsung bekerja dan memakai kuota langganan.`, '/api/run-producer', { folder: c.id });
+    act(go, `Jalankan produser untuk "${c.title}"?${kurang}${extra} Agent langsung bekerja dan memakai kuota langganan.`, '/api/run-producer', { folder: c.id, note: note.disabled ? undefined : note.value });
   };
   const actions = el('p', null, { class: 'row' });
   actions.append(go);
   if (c.stages.script && !c.stages.production) actions.append(el('a', 'Mode rekam', { class: 'go', href: `/rekam#${encodeURIComponent(c.id)}` }));
-  nodes.push(actions, view);
+  nodes.push(arahan, actions, view);
   for (const [folder, files] of Object.entries(c.files)) {
     const ul = el('ul');
     for (const f of files) {
@@ -138,7 +154,14 @@ function syncPanel() {
   const c = open && state.content.find((x) => x.id === open.id);
   if (!c || JSON.stringify(c) === open.json) return;
   const top = $('panel').scrollTop;
+  const active = document.activeElement;
+  const cursor = active?.tagName === 'TEXTAREA' && [active.selectionStart, active.selectionEnd];
   openContent(c, open.stage && { ...open.stage, done: open.stage.file ? c.files.assets.includes(open.stage.file) : open.stage.done }, open.path);
+  if (cursor) {
+    const note = $('detail').querySelector('textarea');
+    note.focus();
+    note.setSelectionRange(...cursor);
+  }
   $('panel').scrollTop = top;
 }
 

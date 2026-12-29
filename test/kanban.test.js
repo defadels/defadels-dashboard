@@ -1,6 +1,6 @@
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, readFile, writeFile } from 'node:fs/promises';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -130,4 +130,34 @@ test('ganti model: input tidak sah ditolak tanpa memanggil hermes', async () => 
     assert.equal((await post('/api/team/penjadwal/model', { ...ok, ...bad })).status, 400, JSON.stringify(bad));
   }
   assert.equal(calls.length, 0);
+});
+
+const ARAHAN = () => path.join(root, ID, 'assets/arahan.md');
+const badan = () => creates()[0].find((a) => a.startsWith('--body='));
+
+test('arahan tambahan masuk ke kartu produser dan disimpan di assets/arahan.md', async () => {
+  assert.equal((await post('/api/run-producer', { folder: ID, note: '  Pakai Remotion  ' })).status, 200);
+  assert.match(badan(), /Arahan tambahan dari pemilik[\s\S]*Pakai Remotion[\s\S]*setiap kartu divisi/);
+  assert.equal(await readFile(ARAHAN(), 'utf8'), 'Pakai Remotion\n');
+});
+
+test('arahan dikosongkan: file dihapus dan kartu tanpa bagian arahan', async () => {
+  await writeFile(ARAHAN(), 'lama\n');
+  assert.equal((await post('/api/run-producer', { folder: ID, note: '' })).status, 200);
+  assert.doesNotMatch(badan(), /Arahan tambahan/);
+  await assert.rejects(readFile(ARAHAN()), { code: 'ENOENT' });
+});
+
+test('arahan tidak diubah bila ditolak karena masih ada kartu aktif', async () => {
+  await writeFile(ARAHAN(), 'lama\n');
+  tasks = [{ id: 't_1', status: 'running', assignee: 'produksi', workspace_path: path.join(root, ID) }];
+  assert.equal((await post('/api/run-producer', { folder: ID, note: 'baru' })).status, 409);
+  assert.equal(await readFile(ARAHAN(), 'utf8'), 'lama\n');
+});
+
+test('arahan yang bukan teks atau terlalu panjang ditolak', async () => {
+  for (const note of [7, null, 'x'.repeat(2001)]) {
+    assert.equal((await post('/api/run-producer', { folder: ID, note })).status, 400, String(note).slice(0, 10));
+  }
+  assert.equal(creates().length, 0);
 });

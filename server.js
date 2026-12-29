@@ -62,7 +62,11 @@ async function write(req, url, root, run) {
     if (typeof data.model !== 'string' || !/^[a-z0-9][\w.:-]{0,79}$/i.test(data.model)) throw new BadInput('nama model tidak sah');
     return setModel(ganti[1], data.provider, data.model, run);
   }
-  if (url.pathname === '/api/run-producer') return runProducer(await folderOf(root, data.folder), run);
+  if (url.pathname === '/api/run-producer') {
+    const { note } = data;
+    if (note !== undefined && (typeof note !== 'string' || note.length > 2000)) throw new BadInput('arahan tambahan maksimal 2000 karakter');
+    return runProducer(await folderOf(root, data.folder), run, note?.trim());
+  }
   if (!PROFILES.includes(data.profile)) throw new BadInput('divisi tidak dikenal');
   const title = teks(data.title, 'judul', 200);
   const body = teks(data.body, 'instruksi', 5000);
