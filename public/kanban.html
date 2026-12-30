@@ -19,13 +19,19 @@
       <button class="primary">Buat kartu</button>
     </form>
   </details>
+  <p class="muted petunjuk">Geser kartu ke kolom lain untuk memindahkannya; kolom yang boleh dituju akan menyala.</p>
   <div id="columns"></div>
+  <div id="arsip" hidden>Lepas di sini untuk mengarsipkan</div>
 </main>
 <script src="/app.js"></script>
+<script src="/moves.js"></script>
 <script>
-const STATUS = ['triage', 'todo', 'scheduled', 'ready', 'running', 'blocked', 'review', 'done'];
 const DIVISI = ['produser', 'penjadwal', 'copywriter', 'factchecker', 'illustrator', 'produksi'];
+const WARNA = { produser: '#f26a1f', penjadwal: '#3b9dff', copywriter: '#a56bff', factchecker: '#22b37a', illustrator: '#f5c542', produksi: '#ff4f70' };
+const TUJUAN = [['antre', 'Antre'], ['blocked', 'Terblokir'], ['done', 'Selesai'], ['archived', 'Arsip']];
+const BATAS = 15; // kartu selesai yang ditampilkan sebelum "Tampilkan semua"
 let opened = 0, shown = null; // opened menolak jawaban lambat dari kartu yang sudah diganti
+let dragged = null, semuaSelesai = false;
 onPanelClose = () => { opened++; shown = null; };
 
 function links(task) {
@@ -46,6 +52,7 @@ async function openCard(id, quiet) {
     const nodes = [
       el('h2', task.title),
       el('small', `${task.status} · ${task.assignee ?? 'tanpa divisi'} · ${task.id}`),
+      tombolPindah(state.tasks?.find((t) => t.id === id)),
       links(task),
       el('pre', task.body || 'Tanpa instruksi.'),
       el('strong', `Riwayat run (${runs.length})`),
@@ -54,29 +61,108 @@ async function openCard(id, quiet) {
       el('strong', 'Log (bagian akhir)'), el('pre', log || 'Belum ada log.'),
     ];
     if (task.status === 'blocked') {
-      nodes.splice(2, 0, el('p', 'Lengkapi yang diminta di ringkasan, lalu buka konten di halaman Pipeline dan tekan "Jalankan produser". Jangan unblock kartu ini sebelum lengkap: Hermes bisa menjalankannya berulang.', { class: 'wait' }));
+      nodes.splice(3, 0, el('p', 'Lengkapi yang diminta di ringkasan, lalu buka konten di halaman Pipeline dan tekan "Jalankan produser". Jangan lanjutkan kartu ini sebelum lengkap: Hermes bisa menjalankannya berulang.', { class: 'wait' }));
     }
     $('detail').replaceChildren(...nodes);
   } catch (e) {
     if (mine === opened) $('detail').replaceChildren(el('p', 'Gagal membaca kartu: ' + e.message, { class: 'bad' }));
   }
 }
+async function pindah(task, to) {
+  const move = moveFor(task.status, to);
+  if (!move || !(await ask(`${move.label} "${task.title}"? ${move.warning}`))) return;
+  toast('Mengirim ke Hermes…', 'busy');
+  try {
+    await api(`/api/tasks/${task.id}/move`, { from: task.status, to });
+    toast(`${move.label}: ${task.title}`);
+    if (to === 'archived' && shown?.id === task.id) $('panel').close();
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+// Untuk layar sentuh dan keyboard, yang tidak bisa menggeser
+function tombolPindah(task) {
+  const row = el('div', null, { class: 'row pindah' });
+  for (const [to] of TUJUAN) {
+    const move = task && moveFor(task.status, to);
+    if (!move) continue;
+    const b = el('button', move.label, { type: 'button' });
+    b.onclick = () => pindah(task, to);
+    row.append(b);
+  }
+  return row;
+}
+
+// Kolom tujuan menyala selama kartu diangkat
+function seret(task) {
+  dragged = task;
+  document.body.classList.toggle('menyeret', !!task);
+  for (const zone of document.querySelectorAll('[data-to]')) zone.classList.toggle('boleh', !!task && !!moveFor(task.status, zone.dataset.to));
+  $('arsip').hidden = !task;
+  if (!task) renderKanban(); // pembaruan yang ditahan selama menyeret
+}
+
+function dropZone(zone, to) {
+  zone.dataset.to = to;
+  zone.ondragover = (e) => { if (dragged && moveFor(dragged.status, to)) { e.preventDefault(); zone.classList.add('di-atas'); } };
+  zone.ondragleave = (e) => { if (!zone.contains(e.relatedTarget)) zone.classList.remove('di-atas'); };
+  zone.ondrop = (e) => {
+    e.preventDefault();
+    zone.classList.remove('di-atas');
+    const task = dragged;
+    seret(null);
+    if (task) pindah(task, to);
+  };
+}
+dropZone($('arsip'), 'archived');
+
+function kartu(t) {
+  const card = el('div', null, { class: 'task', 'data-key': t.id, role: 'button', tabindex: '0', draggable: 'true' });
+  const c = contentOf(t);
+  const at = t.completed_at ?? t.created_at;
+  const foot = el('div', null, { class: 'kaki' });
+  foot.append(el('small', `#${t.id.slice(2, 8)}${at ? ` · ${new Date(at * 1000).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}` : ''}`));
+  if (t.priority > 0) foot.append(el('small', `P${t.priority}`, { class: 'wait', title: `Prioritas ${t.priority}` }));
+  const avatar = el('span', t.assignee ?? 'tanpa divisi', { class: 'avatar' }); // nama, bukan inisial: produser dan produksi sama-sama "PR"
+  avatar.style.background = WARNA[t.assignee] ?? '#8b93a7';
+  foot.append(avatar);
+  card.append(el('strong', t.title));
+  if (c) card.append(el('span', c.title, { class: 'label' }));
+  card.append(foot);
+  card.onclick = () => openCard(t.id);
+  card.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCard(t.id); } };
+  card.ondragstart = (e) => { e.dataTransfer.setData('text/plain', t.id); e.dataTransfer.effectAllowed = 'move'; seret(t); };
+  card.ondragend = () => seret(null);
+  return card;
+}
+
 function renderKanban() {
   const { tasks } = state;
-  if (!tasks) return;
-  const columns = STATUS.filter((s) => tasks.some((t) => t.status === s)).map((s) => {
-    const col = el('div');
-    const list = tasks.filter((t) => t.status === s);
-    col.append(el('h2', `${s} (${list.length})`), ...list.map((t) => {
-      const b = el('button', null, { type: 'button', class: 'task', 'data-key': t.id });
-      const c = contentOf(t);
-      b.append(el('strong', t.title), el('small', `${t.assignee ?? 'tanpa divisi'} · ${c?.title ?? t.id}`));
-      b.onclick = () => openCard(t.id);
-      return b;
-    }));
+  if (!tasks || dragged) return; // membangun ulang saat menyeret akan membatalkan seretan
+  const columns = KOLOM.map(([key, nama, statuses]) => {
+    const col = el('section', null, { class: `kolom ${key}` });
+    let list = tasks.filter((t) => statuses.includes(t.status));
+    list = key === 'done'
+      ? list.sort((a, b) => (b.completed_at ?? 0) - (a.completed_at ?? 0))
+      : list.sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || (a.created_at ?? 0) - (b.created_at ?? 0));
+    const head = el('h2', nama);
+    head.append(el('span', String(list.length), { class: 'jumlah' }));
+    const isi = el('div', null, { class: 'isi' });
+    isi.append(...(key === 'done' && !semuaSelesai ? list.slice(0, BATAS) : list).map(kartu));
+    if (!list.length) isi.append(el('p', 'Kosong', { class: 'muted' }));
+    if (key === 'done' && list.length > BATAS) {
+      const b = el('button', semuaSelesai ? 'Ringkas' : `Tampilkan semua (${list.length})`, { type: 'button', 'data-key': 'semua' });
+      b.onclick = () => { semuaSelesai = !semuaSelesai; renderKanban(); };
+      isi.append(b);
+    }
+    col.append(head, isi);
+    dropZone(col, key);
     return col;
   });
-  $('columns').replaceChildren(...(columns.length ? columns : [el('p', 'Belum ada kartu. Kartu muncul saat produser dijalankan.', { class: 'empty' })]));
+  const scroll = [...$('columns').querySelectorAll('.isi')].map((n) => n.scrollTop);
+  $('columns').replaceChildren(...columns);
+  $('columns').querySelectorAll('.isi').forEach((n, i) => { n.scrollTop = scroll[i] ?? 0; });
 }
 
 let folders = '';

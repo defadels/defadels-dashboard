@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
 import { contentDir, listContent, readContentFile } from './lib/content.js';
-import { Conflict, PROFILES, createTask, getTask, listTasks, listTeam, runProducer, requestRevision, cancelRevision, MODELS, modelCatalog, setModel, setEffort, EFFORTS } from './lib/hermes.js';
+import { Conflict, PROFILES, createTask, getTask, listTasks, listTeam, runProducer, moveTask, requestRevision, cancelRevision, MODELS, modelCatalog, setModel, setEffort, EFFORTS } from './lib/hermes.js';
 import { createWatcher } from './lib/watch.js';
 import { readCalendar } from './lib/calendar.js';
 import { readProgress } from './lib/progress.js';
@@ -27,6 +27,7 @@ const FILES = {
   '/vendor/three.min.js': ['vendor/three.min.js', 'text/javascript'],
   '/app.css': ['app.css', 'text/css'],
   '/app.js': ['app.js', 'text/javascript'],
+  '/moves.js': ['moves.js', 'text/javascript'],
 };
 const MAKS_BODY = 20_000;
 
@@ -70,6 +71,8 @@ async function write(req, url, root, run) {
     if (data.effort !== '' && !EFFORTS.includes(data.effort)) throw new BadInput('level effort tidak dikenal');
     return setEffort(effort[1], data.effort, run);
   }
+  const geser = /^\/api\/tasks\/(t_[0-9a-f]+)\/move$/.exec(url.pathname);
+  if (geser) return moveTask(geser[1], data, run);
   if (url.pathname === '/api/run-producer') {
     const { note } = data;
     if (note !== undefined && (typeof note !== 'string' || note.length > 2000)) throw new BadInput('arahan tambahan maksimal 2000 karakter');
@@ -142,7 +145,7 @@ export function createServer({ root, run, catalog = modelCatalog(), profiles = p
       }
 
       const ganti = /^\/api\/team\/(\w+)\/(?:model|effort)$/.exec(url.pathname);
-      const bisaTulis = ['/api/tasks', '/api/run-producer', '/api/revision'].includes(url.pathname) || PROFILES.includes(ganti?.[1]);
+      const bisaTulis = ['/api/tasks', '/api/run-producer', '/api/revision'].includes(url.pathname) || /^\/api\/tasks\/t_[0-9a-f]+\/move$/.test(url.pathname) || PROFILES.includes(ganti?.[1]);
       if (req.method === 'POST' && ganti && !bisaTulis) return send(404, 'divisi tidak dikenal');
       if (req.method === 'POST' && bisaTulis) {
         if (!origin) return send(403, 'ditolak');

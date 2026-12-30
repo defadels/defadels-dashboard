@@ -62,7 +62,16 @@ Teleprompter dari bagian "Teks voiceover" di `script.md` (spasi untuk mulai atau
 ![Mode rekam dengan teleprompter](docs/screenshot/rekam.png)
 
 ### Kanban
-Kartu per status, riwayat run, log, dan form buat kartu.
+Papan bergaya Jira dengan lima kolom tetap: Antre, Dikerjakan, Terblokir, Review, Selesai. Kartu bisa digeser; kolom yang boleh dituju menyala, dan selalu ada konfirmasi. Di layar sentuh, gerakan yang sama ada sebagai tombol di detail kartu. Form buat kartu tetap ada.
+
+| Geser | Dari | Perintah Hermes |
+|---|---|---|
+| ke Terblokir (tahan) | Antre yang sudah siap | `kanban block` |
+| ke Antre | Terblokir atau Review | `kanban unblock` / `reopen-review` |
+| ke Selesai | Antre siap, Terblokir, Review | `kanban complete` |
+| ke Arsip (zona muncul saat menggeser) | semua kolom | `kanban archive` |
+
+Kartu tidak bisa dipaksa ke Dikerjakan; itu bagian agent.
 
 ![Kanban tim](docs/screenshot/kanban.png)
 
@@ -134,8 +143,9 @@ Supaya tidak perlu `npm start` manual:
 | 29 Des | Ubah effort tiap divisi |
 | 29 Des | Halaman Pemakaian: token dan limit |
 | 29 Des | Kantor: kamar sendiri untuk tiap karyawan, pantry diperlebar |
+| 29 Des | Kanban bergaya Jira: kolom tetap dan geser kartu |
 
-100 tes otomatis (`npm test`).
+106 tes otomatis (`npm test`).
 
 ## Belum selesai atau belum diuji
 - **Arahan tambahan** dan **revisi video** sudah dipakai dengan agent sungguhan. Revisi cover, caption, dan naskah belum; cek di Kanban kartu yang dibuat produser.

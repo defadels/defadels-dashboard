@@ -22,6 +22,7 @@ const run = async (args) => {
   if (cmd === 'log') throw new Error('no log');
   if (cmd === 'runs') return JSON.stringify([{ id: 6, outcome: 'blocked' }]);
   if (cmd === 'archive') { tasks = tasks.filter((t) => t.id !== args[2]); return ''; }
+  if (['block', 'unblock', 'complete', 'reopen-review'].includes(cmd)) return '';
   throw new Error('tak dikenal ' + args.join(' '));
 };
 
@@ -160,4 +161,46 @@ test('arahan yang bukan teks atau terlalu panjang ditolak', async () => {
     assert.equal((await post('/api/run-producer', { folder: ID, note })).status, 400, String(note).slice(0, 10));
   }
   assert.equal(creates().length, 0);
+});
+
+/* ---------- geser kartu ---------- */
+const move = (id, from, to, headers) => post(`/api/tasks/${id}/move`, { from, to }, headers);
+const writes = () => calls.filter((c) => c[1] !== 'list').map((c) => c.slice(1));
+const satu = (status) => { tasks = [{ id: 't_abc1', status, title: 'x' }]; };
+
+test('geser kartu: tiap gerakan yang sah menjadi satu perintah hermes', async () => {
+  const kasus = [
+    ['ready', 'blocked', ['block', '--kind', 'needs_input', '--', 't_abc1', 'Ditahan pemilik dari dashboard']],
+    ['blocked', 'antre', ['unblock', '--', 't_abc1']],
+    ['review', 'antre', ['reopen-review', '--', 't_abc1']],
+    ['blocked', 'done', ['complete', '--result=Ditandai selesai oleh pemilik dari dashboard', '--', 't_abc1']],
+    ['running', 'archived', ['archive', '--', 't_abc1']],
+  ];
+  for (const [from, to, argumen] of kasus) {
+    satu(from); calls = [];
+    const r = await move('t_abc1', from, to);
+    assert.equal(r.status, 200, `${from} -> ${to}: ${r.body}`);
+    assert.deepEqual(writes(), [argumen]);
+  }
+});
+
+test('geser kartu: gerakan yang tidak diizinkan Hermes ditolak tanpa perintah', async () => {
+  for (const [from, to] of [['ready', 'running'], ['running', 'done'], ['running', 'blocked'], ['done', 'antre'], ['todo', 'done'], ['ready', 'ngawur']]) {
+    satu(from); calls = [];
+    assert.equal((await move('t_abc1', from, to)).status, 409, `${from} -> ${to}`);
+    assert.deepEqual(writes(), []);
+  }
+});
+
+test('geser kartu: status sudah berubah sejak dikonfirmasi, atau kartu tidak ada: ditolak', async () => {
+  satu('running');
+  assert.equal((await move('t_abc1', 'ready', 'archived')).status, 409);
+  assert.equal((await move('t_fff', 'ready', 'archived')).status, 409);
+  assert.deepEqual(writes(), []);
+});
+
+test('geser kartu: origin asing ditolak', async () => {
+  satu('ready');
+  assert.equal((await move('t_abc1', 'ready', 'done', { origin: 'http://jahat.test' })).status, 403);
+  assert.deepEqual(calls, []);
 });
